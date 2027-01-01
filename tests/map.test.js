@@ -30,6 +30,9 @@ assert.ok(map.includes('src/: Foo, Bar, baz'), map);
 assert.ok(map.includes('self.helper'), map);
 fs.rmSync(dir, { recursive: true, force: true });
 
+const fixtures = fs.mkdtempSync(path.join(os.tmpdir(), 'ponytail-map-'));
+process.on('exit', () => fs.rmSync(fixtures, { recursive: true, force: true }));
+
 // One fixture per language that shared the old Java pattern: what is listed, and what must not be.
 for (const [file, source, expected] of [
   ['Shapes.java', 'public abstract class Shape {\n  private static class Hidden {}\n}\nfinal class Circle {}\n@Deprecated public sealed interface Area permits Circle {}\n', 'Shape, Circle, Area'],
@@ -43,14 +46,13 @@ for (const [file, source, expected] of [
   ['types.php', '<?php\nabstract class Model {\n  public function save() {}\n}\nfinal readonly class Dto {}\ntrait Loggable {}\n', 'Model, Dto, Loggable'],
   ['helpers.php', "<?php\nfunction slug(string $s) {}\nif (! function_exists('env')) {\n    function env($k) {}\n}\nfunction &ref() {}\n$f = function ($x) {};\n", 'slug, env, ref'],
 ]) {
-  const project = fs.mkdtempSync(path.join(os.tmpdir(), 'ponytail-map-'));
+  const project = fs.mkdtempSync(path.join(fixtures, 'project-'));
   fs.writeFileSync(path.join(project, file), source);
   assert.equal(buildMap(project).split('\n')[1], './: ' + expected, file);
-  fs.rmSync(project, { recursive: true, force: true });
 }
 
 // PONYTAIL_MAP_CHARS: a value that is not a number means the default budget, 0 turns the map off.
-const big = fs.mkdtempSync(path.join(os.tmpdir(), 'ponytail-map-'));
+const big = fs.mkdtempSync(path.join(fixtures, 'big-'));
 for (let i = 0; i < 100; i++) {
   fs.mkdirSync(path.join(big, 'folder' + i));
   fs.writeFileSync(path.join(big, 'folder' + i, 'a.js'), `export const ${'n'.repeat(40)}${i} = 1\n`);
@@ -60,4 +62,3 @@ const mapWith = (chars) => spawnSync(process.execPath, [path.join(__dirname, '..
 assert.match(mapWith('2000'), /more folders not listed/);
 assert.equal(mapWith('2k'), mapWith('2000'));
 assert.equal(mapWith('0'), '');
-fs.rmSync(big, { recursive: true, force: true });

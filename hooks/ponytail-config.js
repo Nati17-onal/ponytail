@@ -290,8 +290,8 @@ function replaceFile(targetPath, text, existing, beforeRename = () => {}) {
   }
 }
 
-// For settings files of other tools: a failed write leaves the old file whole.
-// Permissions and symlinks stay.
+// For settings files of other tools: permissions and symlinks stay, and a failed write
+// leaves the old file whole unless it has several hard links (see below).
 function writeSettingsFile(file, text) {
   const target = configWriteTarget(file);
   const existing = fs.existsSync(target) ? fs.statSync(target) : null;

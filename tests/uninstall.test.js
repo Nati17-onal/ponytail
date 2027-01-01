@@ -167,6 +167,8 @@ for (const [before, after] of [
   ['a; bash /p/ponytail-statusline.sh && b', 'a; b'],
   ['a || bash /p/ponytail-statusline.sh; b', 'a ; b'],
   ['bash -c "a;  b" ; bash /p/ponytail-statusline.sh', 'bash -c "a;  b"'],
+  ['bash /p/ponytail-statusline.sh||a', 'a'],
+  ['bash /p/ponytail-statusline.sh|a', 'bash /p/ponytail-statusline.sh|a'],
   ['bash /p/ponytail-statusline.sh;', undefined],
 ]) {
   fs.writeFileSync(settingsPath, JSON.stringify({ statusLine: { type: 'command', command: before } }));

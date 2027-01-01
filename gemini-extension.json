@@ -1,6 +1,6 @@
 {
-  "name": "ponytail",
+  "name": "dejen",
   "version": "5.4.0",
-  "description": "Lazy senior dev mode. Forces the simplest, shortest solution that actually works: YAGNI, stdlib first, no unrequested abstractions.",
+  "description": "ደጀን (Dejen): lazy senior dev mode. Forces the simplest, shortest solution that actually works: YAGNI, stdlib first, no unrequested abstractions. Based on Ponytail by DietrichGebert.",
   "contextFileName": "AGENTS.md"
 }

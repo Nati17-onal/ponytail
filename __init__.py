@@ -1,4 +1,4 @@
-"""Hermes plugin for Ponytail."""
+"""Hermes plugin for Dejen."""
 
 from __future__ import annotations
 
@@ -11,17 +11,17 @@ from typing import Any, Callable
 DEFAULT_MODE = "full"
 RUNTIME_MODES = {"off", "lite", "full", "ultra"}
 SKILL_COMMANDS = {
-    "ponytail-review": "Review the current diff or provided target: bugs, security, load, missing tests, speed, and what to cut.",
-    "ponytail-audit": "Audit the whole repo: bugs, security, load, missing tests, speed, and what to cut.",
-    "ponytail-debt": "List every deliberate `shortcut:` comment and its upgrade path.",
-    "ponytail-gain": "Show the measured-impact scoreboard (less code, less cost, more speed).",
-    "ponytail-help": "Show the Ponytail command reference.",
-    "ponytail-task-to-pr": "Turn a task into a GitHub PR, then review and fix it until nothing is left.",
+    "dejen-review": "Review the current diff or provided target: bugs, security, load, missing tests, speed, and what to cut.",
+    "dejen-audit": "Audit the whole repo: bugs, security, load, missing tests, speed, and what to cut.",
+    "dejen-debt": "List every deliberate `shortcut:` comment and its upgrade path.",
+    "dejen-gain": "Show the measured-impact scoreboard (less code, less cost, more speed).",
+    "dejen-help": "Show the Dejen command reference.",
+    "dejen-task-to-pr": "Turn a task into a GitHub PR, then review and fix it until nothing is left.",
 }
 
 ROOT = Path(__file__).resolve().parent
 SKILLS_DIR = ROOT / "skills"
-PONYTAIL_SKILL = SKILLS_DIR / "ponytail" / "SKILL.md"
+DEJEN_SKILL = SKILLS_DIR / "dejen" / "SKILL.md"
 
 _current_mode = None
 
@@ -35,14 +35,14 @@ def _normalize_runtime_mode(mode: str | None) -> str | None:
 
 def _config_dir() -> Path:
     if os.environ.get("XDG_CONFIG_HOME"):
-        return Path(os.environ["XDG_CONFIG_HOME"]) / "ponytail"
+        return Path(os.environ["XDG_CONFIG_HOME"]) / "dejen"
     if os.name == "nt":
-        return Path(os.environ.get("APPDATA", Path.home() / "AppData" / "Roaming")) / "ponytail"
-    return Path.home() / ".config" / "ponytail"
+        return Path(os.environ.get("APPDATA", Path.home() / "AppData" / "Roaming")) / "dejen"
+    return Path.home() / ".config" / "dejen"
 
 
 def _default_mode() -> str:
-    env_mode = _normalize_runtime_mode(os.environ.get("PONYTAIL_DEFAULT_MODE"))
+    env_mode = _normalize_runtime_mode(os.environ.get("DEJEN_DEFAULT_MODE"))
     if env_mode:
         return env_mode
     try:
@@ -76,7 +76,7 @@ def _filter_skill_body_for_mode(body: str, mode: str) -> str:
         # this, an ordinary rule bullet that happens to start with a mode word
         # (e.g. "- Full: ...") is silently dropped in every other mode — it looks
         # like a worked example but is really prose meant to survive verbatim.
-        # Mirrors the fix in hooks/ponytail-instructions.js (#571).
+        # Mirrors the fix in hooks/dejen-instructions.js (#571).
         example_label = re.match(r'^-\s*([^:]+):\s*"', line)
         if example_label:
             label_mode = _normalize_runtime_mode(example_label.group(1))
@@ -89,7 +89,7 @@ def _filter_skill_body_for_mode(body: str, mode: str) -> str:
 
 def _fallback_instructions(mode: str) -> str:
     return (
-        f"PONYTAIL MODE ACTIVE — level: {mode}\n\n"
+        f"DEJEN MODE ACTIVE — level: {mode}\n\n"
         "You are a lazy senior developer. The best code is the code never written. "
         "Before you write, list every place your change must reach (callers, tests, "
         "fixtures) and what it could break for users. First rung that works: skip what "
@@ -101,13 +101,13 @@ def _fallback_instructions(mode: str) -> str:
 
 
 def build_injected_context(mode: str | None = None) -> str:
-    """Return the mode-filtered Ponytail context injected before LLM turns."""
+    """Return the mode-filtered Dejen context injected before LLM turns."""
     effective = _normalize_runtime_mode(mode) or _default_mode()
     if effective == "off":
         return ""
     try:
-        body = PONYTAIL_SKILL.read_text(encoding="utf-8")
-        return f"PONYTAIL MODE ACTIVE — level: {effective}\n\n{_filter_skill_body_for_mode(body, effective)}"
+        body = DEJEN_SKILL.read_text(encoding="utf-8")
+        return f"DEJEN MODE ACTIVE — level: {effective}\n\n{_filter_skill_body_for_mode(body, effective)}"
     except OSError:
         return _fallback_instructions(effective)
 
@@ -117,8 +117,8 @@ def _pre_llm_call(
 ) -> dict[str, str] | None:
     mode = _current_mode or _default_mode()
     # Off is injected too: the ruleset from an earlier turn is replayed every turn,
-    # and the /ponytail off reply goes to the user, never to the model.
-    context = build_injected_context(mode) or "PONYTAIL MODE OFF"
+    # and the /dejen off reply goes to the user, never to the model.
+    context = build_injected_context(mode) or "DEJEN MODE OFF"
 
     # Hermes persists hook context in api_content for cache-stable replay.
     # Re-inject only when the active mode changed or compaction removed it.
@@ -128,7 +128,7 @@ def _pre_llm_call(
         api_content = message.get("api_content")
         if not isinstance(api_content, str):
             continue
-        matches = re.findall(r"PONYTAIL MODE (?:ACTIVE — level: ([a-z]+)|OFF)", api_content)
+        matches = re.findall(r"DEJEN MODE (?:ACTIVE — level: ([a-z]+)|OFF)", api_content)
         if matches:
             return None if (matches[-1] or "off") == mode else {"context": context}
 
@@ -140,7 +140,7 @@ def _skill_prompt(command: str, args: str = "") -> str:
     tail = args.strip()
     target = f"\n\nUser arguments: {tail}" if tail else ""
     return (
-        f"Load and follow the Hermes plugin skill `ponytail:{command}`. "
+        f"Load and follow the Hermes plugin skill `dejen:{command}`. "
         f"{SKILL_COMMANDS[command]}{target}"
     )
 
@@ -159,7 +159,7 @@ def _slash_access_denied(event: Any, gateway: Any, command: str) -> bool:
 
 
 def rewrite_gateway_command(event: Any = None, gateway: Any = None, **_: Any) -> dict[str, str] | None:
-    """Rewrite authorized gateway /ponytail-* commands into normal agent prompts."""
+    """Rewrite authorized gateway /dejen-* commands into normal agent prompts."""
     text = str(getattr(event, "text", "") or "").strip()
     if not text.startswith("/"):
         return None
@@ -176,17 +176,17 @@ def _handle_mode_command(raw_args: str) -> str:
     global _current_mode
     arg = (raw_args or "").strip().lower()
     if not arg:
-        # Bare /ponytail switches ponytail on, or reports the level when it already is (#639).
+        # Bare /dejen switches dejen on, or reports the level when it already is (#639).
         mode = _current_mode or _default_mode()
         if mode != "off":
-            return f"Ponytail mode: {mode}. Use `/ponytail lite|full|ultra|off`."
+            return f"Dejen mode: {mode}. Use `/dejen lite|full|ultra|off`."
         _current_mode = "full" if _default_mode() == "off" else _default_mode()
-        return f"Ponytail mode set to {_current_mode}."
+        return f"Dejen mode set to {_current_mode}."
     mode = _normalize_runtime_mode(arg)
     if not mode:
-        return "Usage: /ponytail [lite|full|ultra|off]"
+        return "Usage: /dejen [lite|full|ultra|off]"
     _current_mode = mode
-    return f"Ponytail mode set to {mode}."
+    return f"Dejen mode set to {mode}."
 
 
 def _make_skill_command_handler(ctx: Any, command: str) -> Callable[[str], str]:
@@ -205,7 +205,7 @@ def _make_skill_command_handler(ctx: Any, command: str) -> Callable[[str], str]:
 
 
 def register(ctx: Any) -> None:
-    """Register Ponytail hooks, skills, and slash commands with Hermes."""
+    """Register Dejen hooks, skills, and slash commands with Hermes."""
     for child in sorted(SKILLS_DIR.iterdir() if SKILLS_DIR.exists() else []):
         skill_md = child / "SKILL.md"
         if child.is_dir() and skill_md.exists():
@@ -215,9 +215,9 @@ def register(ctx: Any) -> None:
     ctx.register_hook("pre_gateway_dispatch", rewrite_gateway_command)
 
     ctx.register_command(
-        "ponytail",
+        "dejen",
         _handle_mode_command,
-        description="Set Ponytail lazy senior dev mode: lite, full, ultra, or off.",
+        description="Set Dejen lazy senior dev mode: lite, full, ultra, or off.",
         args_hint="[lite|full|ultra|off]",
     )
     for command, description in SKILL_COMMANDS.items():

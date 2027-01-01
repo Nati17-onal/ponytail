@@ -1,14 +1,14 @@
 {
-  "name": "ponytail",
+  "name": "dejen",
   "interface": {
-    "displayName": "Ponytail"
+    "displayName": "ደጀን"
   },
   "plugins": [
     {
-      "name": "ponytail",
+      "name": "dejen",
       "source": {
         "source": "url",
-        "url": "https://github.com/DietrichGebert/ponytail.git",
+        "url": "https://github.com/Nati17-onal/ponytail.git",
         "ref": "main"
       },
       "policy": {

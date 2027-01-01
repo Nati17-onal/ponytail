@@ -1,23 +1,23 @@
-# Ponytail for Hermes installed
+# Dejen for Hermes installed
 
 Enable it if you did not install with `--enable`:
 
 ```bash
-hermes plugins enable ponytail
+hermes plugins enable dejen
 ```
 
 Restart Hermes or the gateway after enabling.
 
-In shared gateways, restrict `/ponytail` to trusted users with Hermes slash-command access controls; runtime mode is process-local.
+In shared gateways, restrict `/dejen` to trusted users with Hermes slash-command access controls; runtime mode is process-local.
 
 Commands:
 
-- `/ponytail [lite|full|ultra|off]`
-- `/ponytail-review [target]`
-- `/ponytail-audit [target]`
-- `/ponytail-debt`
-- `/ponytail-gain`
-- `/ponytail-task-to-pr [task]`
-- `/ponytail-help`
+- `/dejen [lite|full|ultra|off]`
+- `/dejen-review [target]`
+- `/dejen-audit [target]`
+- `/dejen-debt`
+- `/dejen-gain`
+- `/dejen-task-to-pr [task]`
+- `/dejen-help`
 
-Bundled skills are available as `ponytail:ponytail`, `ponytail:ponytail-review`, `ponytail:ponytail-audit`, `ponytail:ponytail-debt`, `ponytail:ponytail-gain`, `ponytail:ponytail-help`, and `ponytail:ponytail-task-to-pr`.
+Bundled skills are available as `dejen:dejen`, `dejen:dejen-review`, `dejen:dejen-audit`, `dejen:dejen-debt`, `dejen:dejen-gain`, `dejen:dejen-help`, and `dejen:dejen-task-to-pr`.

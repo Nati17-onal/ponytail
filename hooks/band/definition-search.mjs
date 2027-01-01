@@ -1,4 +1,4 @@
-// Top-level definitions per language, close to ponytail-map.js, plus plain JS functions.
+// Top-level definitions per language, close to dejen-map.js, plus plain JS functions.
 // shortcut: regex, not a parser; nested and dynamic definitions are missed. Use tree-sitter if it matters.
 /** @type {[string[], RegExp[]][]} */
 const DEFS = [

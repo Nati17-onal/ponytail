@@ -61,9 +61,9 @@ function readLock(lock) {
 // Only local writers reuse retired inodes. Peers always unlink and create a new one.
 // Publish a nonempty directory so a delayed cleanup can only remove its own marker.
 function withLocalWriter(dir, deadline, starts, fn) {
-  const lock = path.join(dir, '.ponytail-writer');
+  const lock = path.join(dir, '.dejen-writer');
   const stage = fs.mkdtempSync(`${lock}.${process.pid}_${Date.now()}_`);
-  const owner = path.basename(stage).slice('.ponytail-writer.'.length);
+  const owner = path.basename(stage).slice('.dejen-writer.'.length);
   let held = false;
   try {
     fs.writeFileSync(path.join(stage, owner), '', { flag: 'wx' });
@@ -179,7 +179,7 @@ function discardStaleWrites(file, starts) {
   const dir = path.dirname(file);
   const prefix = path.basename(file) + '.tmp.';
   for (const name of fs.readdirSync(dir)) {
-    const stage = /^\.ponytail-writer\.((\d+)_(\d+)_\w+)$/.exec(name);
+    const stage = /^\.dejen-writer\.((\d+)_(\d+)_\w+)$/.exec(name);
     if (stage && ownerGone(Number(stage[2]), Number(stage[3]), starts)) {
       const dirPath = path.join(dir, name);
       fs.rmSync(path.join(dirPath, stage[1]), { force: true });
@@ -428,7 +428,7 @@ async function main() {
     else if (input.read) process.stdout.write(readTask(input));
     else {
       const refresh = input.transcript && (prior => {
-        try { return require('../ponytail-band-import').liveReceipt(input, prior); }
+        try { return require('../dejen-band-import').liveReceipt(input, prior); }
         catch (e) {
           // A missing transcript or unavailable receipt must not discard the live turn.
           process.stderr.write('Keeping prior import receipt: ' + e.message + '\n');

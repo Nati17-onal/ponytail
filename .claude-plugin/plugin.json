@@ -1,10 +1,10 @@
 {
-  "name": "ponytail",
+  "name": "dejen",
   "version": "5.4.0",
-  "description": "Lazy senior dev mode. Forces the simplest, shortest solution that actually works: YAGNI, stdlib first, no unrequested abstractions.",
+  "description": "ደጀን (Dejen): lazy senior dev mode. Forces the simplest, shortest solution that actually works: YAGNI, stdlib first, no unrequested abstractions. Based on Ponytail by DietrichGebert.",
   "author": {
-    "name": "Dietrich Gebert",
-    "url": "https://github.com/DietrichGebert"
+    "name": "Nati17-onal",
+    "url": "https://github.com/Nati17-onal"
   },
   "hooks": [
     "./hooks/claude-codex-hooks.json",
@@ -15,7 +15,7 @@
     "ledger": {
       "type": "boolean",
       "title": "Task board",
-      "description": "After each turn, update ~/.config/ponytail/band/<project>.csv for sessions that have used tokens or incurred a cost.",
+      "description": "After each turn, update ~/.config/dejen/band/<project>.csv for sessions that have used tokens or incurred a cost.",
       "default": true
     },
     "webhookUrl": {

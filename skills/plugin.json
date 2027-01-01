@@ -1,5 +1,5 @@
 {
-  "name": "ponytail",
-  "description": "Lazy senior dev mode. Forces the simplest solution that works: YAGNI, stdlib first, one line over fifty.",
+  "name": "dejen",
+  "description": "ደጀን (Dejen): lazy senior dev mode. Forces the simplest solution that works: YAGNI, stdlib first, one line over fifty. Based on Ponytail by DietrichGebert.",
   "skills": "."
 }

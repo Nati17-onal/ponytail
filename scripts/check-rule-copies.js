@@ -17,13 +17,13 @@ const canonical = agents.replace(/\n\n\(Yes, this file also applies[\s\S]*?\)$/,
 
 // Compact copies: same body as AGENTS.md, host-specific frontmatter stripped.
 const copies = [
-  ['.cursor/rules/ponytail.mdc', stripFrontmatter],
-  ['.windsurf/rules/ponytail.md', text => text.trim()],
-  ['.clinerules/ponytail.md', text => text.trim()],
-  ['.agents/rules/ponytail.md', text => text.trim()],
-  ['.qoder/rules/ponytail.md', text => text.trim()],
+  ['.cursor/rules/dejen.mdc', stripFrontmatter],
+  ['.windsurf/rules/dejen.md', text => text.trim()],
+  ['.clinerules/dejen.md', text => text.trim()],
+  ['.agents/rules/dejen.md', text => text.trim()],
+  ['.qoder/rules/dejen.md', text => text.trim()],
   ['.github/copilot-instructions.md', text => text.trim()],
-  ['.kiro/steering/ponytail.md', stripFrontmatter],
+  ['.kiro/steering/dejen.md', stripFrontmatter],
 ];
 
 let failed = false;
@@ -55,8 +55,8 @@ const INVARIANTS = [
   'accessibility',
 ];
 
-const skill = read('skills/ponytail/SKILL.md');
-const sources = [['skills/ponytail/SKILL.md', skill], ['AGENTS.md', agents]];
+const skill = read('skills/dejen/SKILL.md');
+const sources = [['skills/dejen/SKILL.md', skill], ['AGENTS.md', agents]];
 for (const phrase of INVARIANTS) {
   for (const [label, text] of sources) {
     if (!text.includes(phrase)) {

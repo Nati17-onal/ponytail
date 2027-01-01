@@ -1,25 +1,25 @@
 {
-  "name": "@dietrichgebert/ponytail",
+  "name": "dejen",
   "version": "5.4.0",
-  "description": "Lazy senior dev mode for AI agents. The best code is the code you never wrote.",
-  "keywords": ["opencode-plugin", "opencode", "ponytail", "pi-package", "pi", "skills", "qoder"],
+  "description": "ደጀን (Dejen): lazy senior dev mode for AI agents. The best code is the code you never wrote. Based on Ponytail by DietrichGebert.",
+  "keywords": ["opencode-plugin", "opencode", "dejen", "pi-package", "pi", "skills", "qoder"],
   "license": "MIT",
   "author": {
-    "name": "Dietrich Gebert",
-    "url": "https://github.com/DietrichGebert"
+    "name": "Nati17-onal",
+    "url": "https://github.com/Nati17-onal"
   },
-  "homepage": "https://github.com/DietrichGebert/ponytail",
+  "homepage": "https://github.com/Nati17-onal/ponytail",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/DietrichGebert/ponytail.git"
+    "url": "git+https://github.com/Nati17-onal/ponytail.git"
   },
   "bugs": {
-    "url": "https://github.com/DietrichGebert/ponytail/issues"
+    "url": "https://github.com/Nati17-onal/ponytail/issues"
   },
-  "main": "./.opencode/plugins/ponytail.mjs",
+  "main": "./.opencode/plugins/dejen.mjs",
   "exports": {
-    ".": "./.opencode/plugins/ponytail.mjs",
-    "./plugin": "./.opencode/plugins/ponytail.mjs"
+    ".": "./.opencode/plugins/dejen.mjs",
+    "./plugin": "./.opencode/plugins/dejen.mjs"
   },
   "files": [
     "AGENTS.md",

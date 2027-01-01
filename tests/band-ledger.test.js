@@ -10,7 +10,7 @@ const { atomicWrite, updateLedger, upsertLedger } = require('../hooks/band/ledge
 const HEADER = 'key,value';
 const helper = path.join(__dirname, '../hooks/band/ledger.js');
 const tempDir = t => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ponytail-ledger-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dejen-ledger-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   return dir;
 };
@@ -292,7 +292,7 @@ test('a peer that expires the guard and sweeps the staged CSV forces a fresh mer
 test('a crashed local writer and a crashed waiter leave the next writer free to commit', t => {
   const dir = tempDir(t);
   const marker = `99999999_${Date.now()}_ufJqsp`;
-  for (const name of ['.ponytail-writer', '.ponytail-writer.' + marker]) {
+  for (const name of ['.dejen-writer', '.dejen-writer.' + marker]) {
     const directory = path.join(dir, name);
     fs.mkdirSync(directory);
     fs.writeFileSync(path.join(directory, marker), '');
@@ -334,7 +334,7 @@ test('a late token in an empty primary claim belongs to the adapter that created
   assert.equal(attempts, 2);
 });
 
-const { CSV_HEADER } = require('../hooks/ponytail-band-import');
+const { CSV_HEADER } = require('../hooks/dejen-band-import');
 
 test('moving a live task preserves both ledgers, its import receipt and its next turn', async t => {
   const dir = tempDir(t);
@@ -405,7 +405,7 @@ test('the board indexes only recorded chats, their workers and benchmark series 
   fs.writeFileSync(path.join(workers, 'agent-one.jsonl'), 'private prompt');
   fs.writeFileSync(path.join(workers, 'agent-one.meta.json'), '{');
   fs.writeFileSync(path.join(workers, 'agent-two.meta.json'), JSON.stringify({ parentAgentId: 'one', description: 'Check the chart', prompt: 'private' }));
-  const bench = path.join(projects, '-tmp-ponytail-bench-20261212-120001-from-' + chat + '-random-case--ponytail--opus--1');
+  const bench = path.join(projects, '-tmp-ponytail-bench-20261212-120001-from-' + chat + '-random-case--dejen--opus--1');
   fs.mkdirSync(bench);
   fs.writeFileSync(path.join(bench, run + '.jsonl'), '');
   const index = path.join(dir, 'board-threads.json');
@@ -477,7 +477,7 @@ test('the board can show a worker log without adding it to an older save or rest
     write(log, worker);
     return log;
   });
-  const { workerLog } = require('../hooks/ponytail-band-import');
+  const { workerLog } = require('../hooks/dejen-band-import');
   assert.equal(workerLog(copies, 'review', { timeline: [] }).versions, undefined);
   const refresh = async () => {
     await runWriter({ indexThreads: true, dir, projects });
@@ -1018,7 +1018,7 @@ test('resume counts each main reply once before estimating older worker usage', 
     { type: 'user', timestamp: '2026-10-01T10:00:00Z' },
     { type: 'assistant', timestamp: '2026-10-01T10:01:00Z', message: { id, model: 'test', usage: { input_tokens: tokens } } },
   ].map(r => JSON.stringify(r)).join('\n');
-  const command = JSON.stringify({ type: 'user', timestamp: '2026-10-01T09:59:00Z', message: { content: '<command-name>/ponytail</command-name>' } });
+  const command = JSON.stringify({ type: 'user', timestamp: '2026-10-01T09:59:00Z', message: { content: '<command-name>/dejen</command-name>' } });
   for (const project of ['shop', 'tree']) {
     const root = path.join(projects, project);
     fs.mkdirSync(root, { recursive: true });

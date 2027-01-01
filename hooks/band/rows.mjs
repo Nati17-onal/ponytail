@@ -14,7 +14,7 @@ function parseCsv(text, raw) {
     field = ''
   }
   let quoted = false
-  // Ponytail writes LF or CRLF. Old unquoted titles can contain a lone CR.
+  // Dejen writes LF or CRLF. Old unquoted titles can contain a lone CR.
   const crOnly = !text.includes('\n')
   for (let i = 0; i < text.length; i++) {
     const c = text[i]

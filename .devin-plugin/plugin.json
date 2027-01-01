@@ -1,13 +1,13 @@
 {
-  "name": "ponytail",
+  "name": "dejen",
   "version": "5.4.0",
-  "description": "Lazy senior dev mode. Forces the simplest, shortest solution that actually works: YAGNI, stdlib first, no unrequested abstractions.",
+  "description": "ደጀን (Dejen): lazy senior dev mode. Forces the simplest, shortest solution that actually works: YAGNI, stdlib first, no unrequested abstractions. Based on Ponytail by DietrichGebert.",
   "author": {
-    "name": "Dietrich Gebert",
-    "url": "https://github.com/DietrichGebert"
+    "name": "Nati17-onal",
+    "url": "https://github.com/Nati17-onal"
   },
-  "homepage": "https://github.com/DietrichGebert/ponytail",
-  "repository": "https://github.com/DietrichGebert/ponytail",
+  "homepage": "https://github.com/Nati17-onal/ponytail",
+  "repository": "https://github.com/Nati17-onal/ponytail",
   "license": "MIT",
   "keywords": ["yagni", "minimalism", "code-review", "productivity"]
 }

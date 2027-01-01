@@ -245,6 +245,15 @@ test('invalid config contents survive a default-mode save', (t) => {
   }
 });
 
+test('an empty config file does not block saving the default mode', (t) => {
+  const { file } = fixture(t);
+  for (const content of ['', '\n']) {
+    fs.writeFileSync(file, content);
+    assert.equal(writeDefaultMode('lite'), 'lite');
+    assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')), { defaultMode: 'lite' });
+  }
+});
+
 test('the deactivation check stays fast on a long run of spaces', () => {
   const { isDeactivationCommand } = require('../hooks/dejen-config');
   for (const yes of ['stop dejen', ' Normal mode!? ', 'STOP DEJEN .']) assert.equal(isDeactivationCommand(yes), true, yes);

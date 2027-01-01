@@ -820,6 +820,14 @@ assert.match(result.stdout, /DEJEN BAND ON/);
 assert.equal(fs.existsSync(bandFlag), false, 'a second /dejen band must show it again');
 band('on');
 assert.equal(fs.existsSync(bandFlag), false, '/dejen band on must keep a shown band shown');
+// A flag that cannot be written is reported instead of leaving the command unanswered.
+for (const arg of ['off', 'on']) {
+  fs.mkdirSync(bandFlag);
+  result = band(arg);
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /DEJEN BAND NOT CHANGED/, arg);
+  fs.rmdirSync(bandFlag);
+}
 // Codex has no band, so there the word stays an unknown argument.
 result = run('dejen-mode-tracker.js', { ...defEnv, PLUGIN_DATA: path.join(defHome, 'codex') }, JSON.stringify({ prompt: '/dejen band' }));
 assert.equal(result.stdout, '');

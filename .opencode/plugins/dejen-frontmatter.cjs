@@ -16,7 +16,7 @@ function parseCommandFile(filePath) {
   // Tolerate CRLF: a Windows checkout (autocrlf) delivers \r\n, npm ships \n.
   const match = content.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/);
   if (!match) return null;
-  const description = match[1].match(/description:\s*(.+)/)?.[1]?.trim();
+  const description = frontmatterField(match[1], 'description')?.trim() || undefined;
   return { description, template: match[2].trim() };
 }
 
@@ -28,7 +28,7 @@ function frontmatterField(frontmatter, key) {
   const at = lines.findIndex((line) => line.startsWith(key + ':'));
   if (at === -1) return undefined;
   const value = lines[at].slice(key.length + 1).trim();
-  if (value[0] !== '>' && value[0] !== '|') return value;
+  if (value[0] !== '>' && value[0] !== '|') return unquote(value);
 
   // Block scalar: `>` folds the lines into one, `|` keeps them. Indented lines
   // continue the block, the next unindented key ends it (skills/dejen has
@@ -40,8 +40,19 @@ function frontmatterField(frontmatter, key) {
     block.push(line.trim());
   }
   while (block.length && !block[block.length - 1]) block.pop();
-  const joined = block.join(value[0] === '|' ? '\n' : ' ');
+  // Folding turns a line break into a space and a blank line into a line break.
+  const joined = value[0] === '|'
+    ? block.join('\n')
+    : block.join('\n').replace(/\n+/g, (breaks) => breaks.length === 1 ? ' ' : breaks.slice(1));
   return value.endsWith('-') ? joined : joined + '\n';
+}
+
+function unquote(value) {
+  if (/^'.*'$/.test(value)) return value.slice(1, -1).replace(/''/g, "'");
+  if (/^".*"$/.test(value)) {
+    try { return JSON.parse(value); } catch (e) { /* not a plain quoted string: keep it as written */ }
+  }
+  return value;
 }
 
 // OpenCode's V2 skill transform takes the resolved fields, not the file: the

@@ -302,6 +302,22 @@ test('parseCommandFile reads frontmatter description + body, LF and CRLF', () =>
   assert.deepEqual(parseCommandFile(crlf), { description: 'do a thing', template: 'the template body' });
 });
 
+test('frontmatter values: empty, quoted and folded with a blank line', () => {
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'dejen-fm-')), 'SKILL.md');
+  const command = (value) => {
+    fs.writeFileSync(file, `---\ndescription:${value}\nargument-hint: <name>\n---\nbody`);
+    return parseCommandFile(file).description;
+  };
+  assert.equal(command(''), undefined, 'an empty value must not take the next line');
+  assert.equal(command(' "a \\"b\\": c"'), 'a "b": c');
+  assert.equal(command(" 'it''s'"), "it's");
+  assert.equal(command(' "a" or "b"'), '"a" or "b"', 'only a fully quoted value is unquoted');
+  fs.writeFileSync(file, '---\nname: "x"\ndescription: >\n  one\n  two\n\n  three\n---\nbody');
+  const skill = parseSkillFile(file);
+  assert.equal(skill.name, 'x');
+  assert.equal(skill.description, 'one two\nthree\n');
+});
+
 test('parseCommandFile returns null when there is no frontmatter', () => {
   const bare = path.join(tmp, 'cmd-bare.md');
   fs.writeFileSync(bare, 'no frontmatter here\n');

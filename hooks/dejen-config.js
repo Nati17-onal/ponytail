@@ -254,7 +254,8 @@ function writeDefaultMode(mode) {
   let config = {};
   try {
     const text = new TextDecoder('utf-8', { fatal: true }).decode(fs.readFileSync(targetPath));
-    config = JSON.parse(text);
+    // An empty file holds no settings to lose, so it counts as no config.
+    config = text.trim() ? JSON.parse(text) : {};
   } catch (error) {
     // A JSON parser error can quote private config values in a hook message.
     if (error instanceof SyntaxError || error.code === 'ERR_ENCODING_INVALID_ENCODED_DATA') config = null;

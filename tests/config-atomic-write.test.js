@@ -244,3 +244,12 @@ test('invalid config contents survive a default-mode save', (t) => {
     assert.deepEqual(fs.readFileSync(file), content);
   }
 });
+
+test('the deactivation check stays fast on a long run of spaces', () => {
+  const { isDeactivationCommand } = require('../hooks/dejen-config');
+  for (const yes of ['stop dejen', ' Normal mode!? ', 'STOP DEJEN .']) assert.equal(isDeactivationCommand(yes), true, yes);
+  for (const no of ['', 'please stop dejen', 'normal mode toggle', undefined]) assert.equal(isDeactivationCommand(no), false, String(no));
+  const started = Date.now();
+  assert.equal(isDeactivationCommand('a' + ' '.repeat(100000) + 'b'), false);
+  assert.ok(Date.now() - started < 1000, 'took too long');
+});

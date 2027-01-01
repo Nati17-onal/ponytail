@@ -80,8 +80,8 @@ function writeModeFlag(file, mode) {
 // for ordinary requests like "add a normal mode toggle" — so require the whole
 // message to be the command, ignoring case and trailing punctuation.
 function isDeactivationCommand(text) {
-  const t = String(text || '').trim().toLowerCase().replace(/[.!?\s]+$/, '');
-  return t === 'stop dejen' || t === 'normal mode';
+  // Anchored at the start, so a long run of spaces inside a pasted prompt is not rescanned.
+  return /^(?:stop dejen|normal mode)[.!?\s]*$/i.test(String(text || '').trim());
 }
 
 // ponytail: only embed the plugin install path in a statusline shell command when

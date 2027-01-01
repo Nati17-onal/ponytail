@@ -1,23 +1,23 @@
-name: ponytail
+name: dejen
 version: 5.4.0
-description: Lazy senior dev mode for Hermes Agent, always-on context, bundled skills, and slash commands.
-author: Dietrich Gebert
+description: Lazy senior dev mode for Hermes Agent, always-on context, bundled skills, and slash commands. Based on Ponytail by DietrichGebert.
+author: Nati17-onal
 provides_hooks:
   - pre_llm_call
   - pre_gateway_dispatch
 provides_commands:
-  - ponytail
-  - ponytail-review
-  - ponytail-audit
-  - ponytail-debt
-  - ponytail-gain
-  - ponytail-help
-  - ponytail-task-to-pr
+  - dejen
+  - dejen-review
+  - dejen-audit
+  - dejen-debt
+  - dejen-gain
+  - dejen-help
+  - dejen-task-to-pr
 provides_skills:
-  - ponytail
-  - ponytail-review
-  - ponytail-audit
-  - ponytail-debt
-  - ponytail-gain
-  - ponytail-help
-  - ponytail-task-to-pr
+  - dejen
+  - dejen-review
+  - dejen-audit
+  - dejen-debt
+  - dejen-gain
+  - dejen-help
+  - dejen-task-to-pr

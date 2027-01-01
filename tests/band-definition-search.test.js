@@ -7,7 +7,7 @@ const test = require('node:test');
 
 test('the startup grep keeps source definitions and skips HTML, bundles and vendor code', async (t) => {
   const { GREP_DEFS, DEF_PATHS, DEF_PATH_ENV } = await import('../hooks/band/definition-search.mjs');
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ponytail-band-search-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dejen-band-search-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const git = (args, env = {}) => execFileSync('git', ['-c', 'core.excludesFile=' + os.devNull, ...args], {
     cwd: dir, encoding: 'utf8', env: { ...process.env, ...env },

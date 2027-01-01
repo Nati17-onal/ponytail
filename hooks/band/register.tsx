@@ -82,7 +82,7 @@ const TASK = {
   openCallers: [],
   tests: { state: 'none' as const },
 }
-const band = atom({ plugin: 'ponytail', key: 'band' } as const, EMPTY)
+const band = atom({ plugin: 'dejen', key: 'band' } as const, EMPTY)
 // State kept from an older version of the band lacks newer fields.
 const load = async ($: EngineInterface): Promise<Band> => ({ ...EMPTY, ...(await read($, band)) })
 
@@ -93,28 +93,28 @@ const base = (path: string) => path.replace(/\/+$/, '').split('/').pop() ?? path
 const home = async ($: EngineInterface) => (await $.env.get('HOME')) ?? (await $.env.get('USERPROFILE'))
 const claudeDir = async ($: EngineInterface) => (await $.env.get('CLAUDE_CONFIG_DIR')) ?? `${await home($)}/.claude`
 
-// `/ponytail band` (the mode tracker) leaves "off" here to hide the band. Absent flag = shown.
+// `/dejen band` (the mode tracker) leaves "off" here to hide the band. Absent flag = shown.
 async function bandHidden($: EngineInterface): Promise<boolean> {
   try {
-    return (await $.fs.read(`${await claudeDir($)}/.ponytail-band`)).trim() === 'off'
+    return (await $.fs.read(`${await claudeDir($)}/.dejen-band`)).trim() === 'off'
   } catch {
     return false
   }
 }
 
-// The level ponytail's own hooks write. Absent flag = off.
+// The level dejen's own hooks write. Absent flag = off.
 // shortcut: the shared flag the statusline reads, so two sessions in different repos show the last switch; read the per-project flag if that matters.
 async function readLevel($: EngineInterface): Promise<string> {
   const dir = await claudeDir($)
   try {
-    const level = (await $.fs.read(`${dir}/.ponytail-active`)).trim()
+    const level = (await $.fs.read(`${dir}/.dejen-active`)).trim()
     return LEVELS.includes(level) ? level : 'off'
   } catch {
     return 'off'
   }
 }
 
-// The same commands a person types, so ponytail's own skills and hooks stay the only logic.
+// The same commands a person types, so dejen's own skills and hooks stay the only logic.
 const run = ($: EngineInterface, command: string, args = '') => $.command.run({ command, args })
 
 type Options = { readonly [field: string]: unknown }
@@ -161,7 +161,7 @@ async function sessionTranscript($: EngineInterface, session: string, saved: str
 // Where the task ledgers and the board live.
 // shortcut: ~/.config only (XDG respected); Windows would want %APPDATA%.
 async function ledgerDir($: EngineInterface) {
-  return `${(await $.env.get('XDG_CONFIG_HOME')) ?? `${await home($)}/.config`}/ponytail/band`
+  return `${(await $.env.get('XDG_CONFIG_HOME')) ?? `${await home($)}/.config`}/dejen/band`
 }
 
 const ledgerFile = (dir: string, project: string) => `${dir}/${project.replace(/[^\w.-]/g, '_')}.csv`
@@ -203,7 +203,7 @@ async function record($: EngineInterface, b: Band, options: Options, send: (post
     try {
       await writeBoard($, dir)
     } catch {
-      boardWarning = 'ponytail band: could not write the board'
+      boardWarning = 'dejen band: could not write the board'
     }
   }
   const url = typeof options.webhookUrl === 'string' ? options.webhookUrl.trim() : ''
@@ -213,13 +213,13 @@ async function record($: EngineInterface, b: Band, options: Options, send: (post
     const token = typeof options.webhookToken === 'string' ? options.webhookToken.trim() : ''
     const request = webhookRequest(url, token, options.sendNames === true, row)
     if ('refused' in request) {
-      $.ui.status(`ponytail band: ${request.refused}`)
+      $.ui.status(`dejen band: ${request.refused}`)
       return
     }
     send(async () => {
       const response = await $.http.fetch(request.url, request.init).catch(() => undefined)
-      if (!response) await $.ui.status('ponytail band: webhook unreachable')
-      else if (!response.ok) await $.ui.status(`ponytail band: webhook answered ${response.status}`)
+      if (!response) await $.ui.status('dejen band: webhook unreachable')
+      else if (!response.ok) await $.ui.status(`dejen band: webhook answered ${response.status}`)
     })
   }
 }
@@ -243,7 +243,7 @@ async function openBoard($: EngineInterface) {
   const dir = await ledgerDir($)
   const stdin = JSON.stringify({ indexThreads: true, dir, projects: `${await claudeDir($)}/projects` })
   const indexed = await $.process.run(['node', ledgerWriter], { stdin }).catch(() => undefined)
-  if (indexed?.exitCode !== 0) await $.ui.status('ponytail band: could not refresh thread details')
+  if (indexed?.exitCode !== 0) await $.ui.status('dejen band: could not refresh thread details')
   const file = await writeBoard($, dir)
   const windows = (await $.env.get('OS')) === 'Windows_NT'
   const mac = !windows && (await $.process.run(['uname'])).stdout.trim() === 'Darwin'
@@ -267,7 +267,7 @@ async function taskToResume($: EngineInterface, dir: string, project: string, ke
   if (!claimLegacy) return { csv: found.stdout }
   const restored = JSON.parse(found.stdout) as { csv: string; changed: boolean; workers?: Band['workers'] }
   if (restored.changed) {
-    await writeBoard($, dir).catch(() => $.ui.status('ponytail band: could not write the board'))
+    await writeBoard($, dir).catch(() => $.ui.status('dejen band: could not write the board'))
   }
   return restored
 }
@@ -299,7 +299,7 @@ async function start($: EngineInterface, options: Options): Promise<Map<string, 
     }
   } catch (error) {
     ledgerReadFailed = options.ledger !== false
-    if (ledgerReadFailed) await $.ui.status(`ponytail band: could not restore the task ledger. Reopen the session to retry. ${String(error)}`)
+    if (ledgerReadFailed) await $.ui.status(`dejen band: could not restore the task ledger. Reopen the session to retry. ${String(error)}`)
   }
   await update($, band, b => resume({
     ...EMPTY, ...b, level, details, project, session, ledgerReadFailed, cost: usage?.cost?.usd ?? b.cost,
@@ -335,8 +335,8 @@ export const register: Register = (on, options) => {
   // /clear, /resume and /branch go on under another session id with an empty band and no session.start, so the band
   // showed "off" until the first turn ended. Set it up again once one of them has moved the session.
   // Only these commands: the engine labels a command's output with every plugin its hook chain ran through, so a hook on
-  // every command printed "ponytail+<plugin>:" before other plugins' commands.
-  // shortcut: after /clear, ponytail-activate.js may reset the flag to the default level after this, so a level switched
+  // every command printed "dejen+<plugin>:" before other plugins' commands.
+  // shortcut: after /clear, dejen-activate.js may reset the flag to the default level after this, so a level switched
   // before /clear can show until the first turn ends; a session skips a plugin's classic.SessionStart hook, the one later point.
   on('command.run', { command: ['clear', 'resume', 'branch'] }, async ($, e, next) => {
     const session = await $.session.id()
@@ -425,7 +425,7 @@ export const register: Register = (on, options) => {
         })
         if ((b.ledgerKey || b.turns > 0) && (options.ledger !== false || options.webhookUrl)) {
           await save(() => record($, b, options, send, e.durationMs, e.agentId))
-            .catch(() => $.ui.status('ponytail band: could not write the task ledger. Reopen the session to retry.'))
+            .catch(() => $.ui.status('dejen band: could not write the task ledger. Reopen the session to retry.'))
         }
       }
       return next(e)
@@ -481,7 +481,7 @@ export const register: Register = (on, options) => {
       }
     })
     await save(() => record($, b, options, send, e.durationMs))
-      .catch(() => $.ui.status('ponytail band: could not write the task ledger. Reopen the session to retry.'))
+      .catch(() => $.ui.status('dejen band: could not write the task ledger. Reopen the session to retry.'))
 
     return next(e)
   }).catch(($, e, next) => next(e))
@@ -501,15 +501,15 @@ export const register: Register = (on, options) => {
 
     const setLevel = async (level: string) => {
       await update($, band, x => ({ ...x, level }))
-      await run($, 'ponytail:ponytail', level)
+      await run($, 'dejen:dejen', level)
     }
     const toggle = async () => {
       await update($, band, x => ({ ...x, details: !x.details }))
       await $.store.set('details', !b.details)
     }
-    const review = () => run($, 'ponytail:ponytail-review')
-    const audit = () => run($, 'ponytail:ponytail-audit')
-    const board = () => openBoard($).catch(() => $.ui.toast('ponytail band: could not open the board'))
+    const review = () => run($, 'dejen:dejen-review')
+    const audit = () => run($, 'dejen:dejen-audit')
+    const board = () => openBoard($).catch(() => $.ui.toast('dejen band: could not open the board'))
     const copy = async () => {
       const done = await $.ui.copy({ text: markdown(snapshot(await load($), startedAt)), surface: e.surface })
       $.ui.toast(done.isCopied ? 'Task copied as Markdown' : `Copy failed: ${done.reason}`)

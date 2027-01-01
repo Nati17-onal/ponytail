@@ -1,14 +1,14 @@
 {
-  "name": "ponytail",
-  "description": "Lazy senior dev mode for AI agents. The best code is the code you never wrote.",
+  "name": "dejen",
+  "description": "ደጀን (Dejen): lazy senior dev mode for AI agents. The best code is the code you never wrote. Based on Ponytail by DietrichGebert.",
   "owner": {
-    "name": "Dietrich Gebert",
-    "url": "https://github.com/DietrichGebert"
+    "name": "Nati17-onal",
+    "url": "https://github.com/Nati17-onal"
   },
   "plugins": [
     {
-      "name": "ponytail",
-      "description": "Forces the laziest solution that works. YAGNI, stdlib first, one line over fifty.",
+      "name": "dejen",
+      "description": "ደጀን (Dejen): forces the laziest solution that works. YAGNI, stdlib first, one line over fifty. Based on Ponytail by DietrichGebert.",
       "source": "./",
       "category": "productivity",
       "tags": ["yagni", "minimalism", "code-review", "productivity"],

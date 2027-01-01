@@ -355,7 +355,7 @@ test('the band switches between compact and details on terminal and desktop', as
   mock.clock(on)
   mock.store(on)
   for (const surface of ['terminal', 'desktop'] as const) {
-    const ui = await $.ui.mount({ plugin: 'ponytail', surface, ...BAND })
+    const ui = await $.ui.mount({ plugin: 'dejen', surface, ...BAND })
     expect(await ui.find({ key: 'level' })).toBeDefined()
     expect(await ui.find({ key: 'board' })).toBeDefined()
     expect(await ui.find({ key: 'level-ultra' })).toBeUndefined()
@@ -376,7 +376,7 @@ test('the row takes bodyColumns only in the terminal, where a Button is as wide 
   mock.clock(on)
   mock.store(on)
   for (const [surface, width] of [['terminal', 100], ['vscode', undefined]] as const) {
-    const ui = await $.ui.mount({ plugin: 'ponytail', surface, ...BAND })
+    const ui = await $.ui.mount({ plugin: 'dejen', surface, ...BAND })
     expect((await ui.find({ type: 'Box' }))?.props.width).toBe(width)
     await ui.press({ key: 'details' })
     expect((await ui.find({ type: 'Box' }))?.props.width).toBe(width)
@@ -388,7 +388,7 @@ test('the details view has its line without empty rows, and off the terminal its
   mock.clock(on)
   mock.store(on)
   for (const surface of ['terminal', 'vscode'] as const) {
-    const ui = await $.ui.mount({ plugin: 'ponytail', surface, ...BAND })
+    const ui = await $.ui.mount({ plugin: 'dejen', surface, ...BAND })
     await ui.press({ key: 'details' })
     expect(await ui.find({ type: 'Text', text: /─/ })).toBeDefined()
     expect((await ui.find({ type: 'Box' }))?.props.gap).toBe(0)
@@ -399,23 +399,23 @@ test('the details view has its line without empty rows, and off the terminal its
     await ui.unmount()
   }
   // The desktop keeps a gap above its SVG, whose top line would otherwise touch the buttons.
-  const ui = await $.ui.mount({ plugin: 'ponytail', surface: 'desktop', ...BAND })
+  const ui = await $.ui.mount({ plugin: 'dejen', surface: 'desktop', ...BAND })
   await ui.press({ key: 'details' })
   expect((await ui.find({ type: 'Box' }))?.props.gap).toBe(1)
   await ui.unmount()
 })
 
-test('after /ponytail band the band draws nothing', async ($, on) => {
+test('after /dejen band the band draws nothing', async ($, on) => {
   mock.clock(on)
   mock.store(on)
   on('env.get', ($, e) => ({ value: e.name === 'HOME' ? '/home/u' : undefined }))
-  on('fs.read', ($, e, next) => (e.path === '/home/u/.claude/.ponytail-band' ? { value: 'off' } : next(e)))
+  on('fs.read', ($, e, next) => (e.path === '/home/u/.claude/.dejen-band' ? { value: 'off' } : next(e)))
   // What Claude Code draws without the band.
   on('ui.render', ($, e) => {
     const { Text } = $.ui.resolve(e)
     return <Text>prompt only</Text>
   })
-  const ui = await $.ui.mount({ plugin: 'ponytail', surface: 'terminal', ...BAND })
+  const ui = await $.ui.mount({ plugin: 'dejen', surface: 'terminal', ...BAND })
   expect(await ui.find({ type: 'Text', text: /prompt only/ })).toBeDefined()
   expect(await ui.find({ key: 'level' })).toBeUndefined()
   expect(await ui.find({ key: 'board' })).toBeUndefined()
@@ -428,7 +428,7 @@ for (const command of ['clear', 'resume', 'branch']) {
     mock.store(on)
     let session = 's1'
     on('env.get', ($, e) => ({ value: e.name === 'HOME' ? '/home/u' : undefined }))
-    on('fs.read', ($, e, next) => (e.path === '/home/u/.claude/.ponytail-active' ? { value: 'full' } : next(e)))
+    on('fs.read', ($, e, next) => (e.path === '/home/u/.claude/.dejen-active' ? { value: 'full' } : next(e)))
     on('session.repo', () => ({ value: { root: '/repo/shop' } }) as never)
     on('session.id', () => ({ value: session }))
     // /clear, /resume and /branch go on under another session id; /help stays in this one.
@@ -436,7 +436,7 @@ for (const command of ['clear', 'resume', 'branch']) {
       if (e.command !== 'help') session = 's2'
       return { text: '' }
     })
-    const ui = await $.ui.mount({ plugin: 'ponytail', surface: 'terminal', ...BAND })
+    const ui = await $.ui.mount({ plugin: 'dejen', surface: 'terminal', ...BAND })
     await $.command.run({ command: 'help', args: '' })
     expect(await ui.find({ key: 'level', text: /full/ })).toBeUndefined()
     await $.command.run({ command, args: '' })
@@ -445,7 +445,7 @@ for (const command of ['clear', 'resume', 'branch']) {
   })
 }
 
-test("another plugin's command runs without the band's hook, so its output is not labelled ponytail", async ($, on) => {
+test("another plugin's command runs without the band's hook, so its output is not labelled dejen", async ($, on) => {
   let reads = 0
   on('session.id', () => (reads++, { value: 's1' }))
   on('command.run', () => ({ text: '' }))
@@ -508,7 +508,7 @@ test('a resumed Windows session sends its old totals and both keys to the locked
   on('ui.copy', ($, e) => { copied = e.text; return { value: { isCopied: true as const } } })
   on('ui.toast', () => ({ value: undefined }))
   await $.session.start({ cwd: 'C:/repo/shop', surface: null } as never)
-  const ui = await $.ui.mount({ plugin: 'ponytail', surface: 'terminal', ...BAND })
+  const ui = await $.ui.mount({ plugin: 'dejen', surface: 'terminal', ...BAND })
   await ui.press({ key: 'details' })
   expect(await ui.find({ type: 'Text', text: /^7 passed$/ })).toBeDefined()
   await ui.press({ key: 'copy' })
@@ -526,7 +526,7 @@ test('a resumed Windows session sends its old totals and both keys to the locked
   await $.turn.complete({ answer: '', durationMs: 6000, usage: { input_tokens: 10, output_tokens: 2, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 } } as never)
   expect(JSON.stringify(status)).not.toContain('could not write the task ledger')
   // Off Windows a C: path is relative, so the working dir comes in front of it: compare the end.
-  expect(ledger?.file.endsWith('C:/Users/u/.config/ponytail/band/shop.csv')).toBe(true)
+  expect(ledger?.file.endsWith('C:/Users/u/.config/dejen/band/shop.csv')).toBe(true)
   expect(ledger?.key).toBe(session + '-0')
   expect(ledger?.legacyKey).toBe('abcd1234-0')
   expect(ledger?.restoredKey).toBe(session + '-0')
@@ -535,7 +535,7 @@ test('a resumed Windows session sends its old totals and both keys to the locked
   expect(values[3]).toBe('Previous\rtask')
   expect(values.slice(6, 9)).toEqual(['2.6', '144', '24'])
   expect(written.length).toBe(2)
-  expect(written[0]?.endsWith('C:/Users/u/.config/ponytail/band/board.html')).toBe(true)
+  expect(written[0]?.endsWith('C:/Users/u/.config/dejen/band/board.html')).toBe(true)
 })
 
 async function ledgerTurn(engine: Engine, on: On, opts: { usd: number; tokens?: number; durationMs?: number; prompt?: string; fail?: 'ledger' | 'list' | 'read' | 'board' | 'startup' | 'restore' }) {
@@ -609,7 +609,7 @@ for (const enabled of [true, false]) {
       const [task] = tasksFrom(CSV_HEADER + '\n' + ledger.localRow)
       expect([task?.agentMinutes, task?.tokens, task?.turns]).toEqual([5.2, 44, 1])
     } else expect(ledger.written).toEqual([])
-    const ui = await $.ui.mount({ plugin: 'ponytail', surface: 'terminal', ...BAND })
+    const ui = await $.ui.mount({ plugin: 'dejen', surface: 'terminal', ...BAND })
     await ui.press({ key: 'details' })
     for (const text of [/^5m 10s$/, /^44$/, /^1 turn$/]) expect(await ui.find({ type: 'Text', text })).toBeDefined()
     await ui.unmount()
@@ -693,21 +693,21 @@ test('a webhook-only session reports its turn even if the old ledger cannot be r
 test('a failed ledger write reports the ledger error and skips the board', async ($, on) => {
   const { written, status } = await ledgerTurn($, on, { usd: 0.5, fail: 'ledger' })
   expect(written).toEqual([])
-  expect(status).toContain('ponytail band: could not write the task ledger. Reopen the session to retry.')
+  expect(status).toContain('dejen band: could not write the task ledger. Reopen the session to retry.')
 })
 
 for (const fail of ['list', 'read', 'board'] as const) {
   test(`a board failure at ${fail} keeps the row and reports the board error`, async ($, on) => {
     const { written, status } = await ledgerTurn($, on, { usd: 0.5, fail })
     expect(written).toEqual(['shop.csv'])
-    expect(status).toContain('ponytail band: could not write the board')
-    expect(status).not.toContain('ponytail band: could not write the task ledger. Reopen the session to retry.')
+    expect(status).toContain('dejen band: could not write the board')
+    expect(status).not.toContain('dejen band: could not write the task ledger. Reopen the session to retry.')
   })
 }
 
 for (const [scenario, opts, warning] of [
   ['an empty session', { usd: 0 }, undefined],
-  ['a failed board write', { usd: 0.5, fail: 'board' }, 'ponytail band: could not write the board'],
+  ['a failed board write', { usd: 0.5, fail: 'board' }, 'dejen band: could not write the board'],
 ] as const) {
   test(`the webhook receives ${scenario} and keeps its board status`, { options: { webhookUrl: 'https://board.example.test/tasks' } }, async ($, on) => {
     let sent = 0
@@ -741,7 +741,7 @@ for (const [before, after] of [['old', 'shop'], ['my app', 'my_app'], ['shop', '
   test(`a task moving from ${before} to ${after} keeps its counters and project on a worker save`, async ($, on) => {
     mock.clock(on)
     mock.store(on)
-    const dir = '/home/u/.config/ponytail/band'
+    const dir = '/home/u/.config/dejen/band'
     const file = (name: string) => `${dir}/${name.replace(/[^\w.-]/g, '_')}.csv`
     const row = `s1-0,1970-01-01 00:00,${before},Fix cart,0.50,3,12.0,9000,100,,0,0,0,not run,full`
     const files: Record<string, string> = { [file(before)]: CSV_HEADER + '\n' + row }
@@ -784,7 +784,7 @@ for (const [before, after] of [['old', 'shop'], ['my app', 'my_app'], ['shop', '
     expect(pages.length).toBe(1)
     const data = JSON.parse(/<script type="application\/json" id="board-data">([\s\S]*?)<\/script>/.exec(pages[0])?.[1] ?? 'null')
     expect(data?.tasks.map((t: { project: string }) => t.project)).toEqual([after])
-    const ui = await $.ui.mount({ plugin: 'ponytail', surface: 'terminal', ...BAND })
+    const ui = await $.ui.mount({ plugin: 'dejen', surface: 'terminal', ...BAND })
     await ui.press({ key: 'details' })
     for (const text of [/^12m 0s$/, /^9k$/, /^3 turns$/]) expect(await ui.find({ type: 'Text', text })).toBeDefined()
     await ui.unmount()
@@ -851,14 +851,14 @@ test('without HOME (Windows) the band reads its flags under USERPROFILE', async 
   const reads: string[] = []
   on('fs.read', ($, e, next) => {
     reads.push(e.path.replaceAll('\\', '/'))
-    return reads.at(-1)?.endsWith('C:/Users/u/.claude/.ponytail-band') ? { value: 'off' } : next(e)
+    return reads.at(-1)?.endsWith('C:/Users/u/.claude/.dejen-band') ? { value: 'off' } : next(e)
   })
   on('ui.render', ($, e) => {
     const { Text } = $.ui.resolve(e)
     return <Text>prompt only</Text>
   })
-  const ui = await $.ui.mount({ plugin: 'ponytail', surface: 'terminal', ...BAND })
-  expect(reads.some(path => path.endsWith('C:/Users/u/.claude/.ponytail-band'))).toBe(true)
+  const ui = await $.ui.mount({ plugin: 'dejen', surface: 'terminal', ...BAND })
+  expect(reads.some(path => path.endsWith('C:/Users/u/.claude/.dejen-band'))).toBe(true)
   expect(await ui.find({ key: 'level' })).toBeUndefined()
   await ui.unmount()
 })
@@ -866,13 +866,13 @@ test('without HOME (Windows) the band reads its flags under USERPROFILE', async 
 test('another mod drawing above the prompt shows below the band, in compact and in details', async ($, on) => {
   mock.clock(on)
   mock.store(on)
-  // Another mod in the same slot, beneath ponytail in the chain.
+  // Another mod in the same slot, beneath dejen in the chain.
   on('ui.render', ($, e) => {
     const { Text } = $.ui.resolve(e)
     return <Text>other band</Text>
   })
   for (const surface of ['terminal', 'desktop'] as const) {
-    const ui = await $.ui.mount({ plugin: 'ponytail', surface, ...BAND })
+    const ui = await $.ui.mount({ plugin: 'dejen', surface, ...BAND })
     expect(await ui.find({ key: 'level' })).toBeDefined()
     expect(await ui.find({ type: 'Text', text: /other band/ })).toBeDefined()
 
@@ -893,17 +893,17 @@ test('review and audit run the same commands a person types', async ($, on) => {
     sent.push(`/${e.command} ${e.args}`.trim())
     return { text: '' }
   })
-  const ui = await $.ui.mount({ plugin: 'ponytail', surface: 'terminal', ...BAND })
+  const ui = await $.ui.mount({ plugin: 'dejen', surface: 'terminal', ...BAND })
   // The level pill opens the four levels instead of switching: no command, no turn.
   await ui.press({ key: 'level' })
   expect(await ui.find({ key: 'level-ultra' })).toBeDefined()
   expect(sent).toEqual([])
   await ui.press({ key: 'level-lite' })
-  expect(sent).toEqual(['/ponytail:ponytail lite'])
+  expect(sent).toEqual(['/dejen:dejen lite'])
   sent.length = 0
   await ui.press({ key: 'review' })
   await ui.press({ key: 'audit' })
-  expect(sent).toEqual(['/ponytail:ponytail-review', '/ponytail:ponytail-audit'])
+  expect(sent).toEqual(['/dejen:dejen-review', '/dejen:dejen-audit'])
   await ui.unmount()
 })
 
@@ -916,7 +916,7 @@ test('copy hands the task to the clipboard as Markdown', async ($, on) => {
     return { value: { isCopied: true as const } }
   })
   on('ui.toast', () => ({ value: undefined }))
-  const ui = await $.ui.mount({ plugin: 'ponytail', surface: 'terminal', ...BAND })
+  const ui = await $.ui.mount({ plugin: 'dejen', surface: 'terminal', ...BAND })
   await ui.press({ key: 'details' })
   expect(await ui.find({ key: 'task' })).toBeUndefined()
   await ui.press({ key: 'copy' })
@@ -931,7 +931,7 @@ test('a test run shows its count, and an edit in the project after it marks the 
   on('session.repo', () => ({ value: { root: '/repo' } }) as never)
   on('tool.call', { tool: 'Bash' }, () => ({ result: { stdout: 'ℹ pass 14', stderr: '', interrupted: false }, text: 'ℹ pass 14' }) as never)
   on('tool.call', { tool: 'Edit' }, () => ({ result: {}, text: 'ok' }) as never)
-  const ui = await $.ui.mount({ plugin: 'ponytail', surface: 'terminal', ...BAND })
+  const ui = await $.ui.mount({ plugin: 'dejen', surface: 'terminal', ...BAND })
 
   await $.tool.call({ tool: 'Bash', command: 'npm test' } as never)
   expect(await ui.find({ type: 'Text', text: /✓ 14 tests/ })).toBeDefined()

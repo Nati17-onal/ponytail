@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const test = require('node:test');
-const { CSV_HEADER, run, sessionStats } = require('../hooks/ponytail-band-import');
+const { CSV_HEADER, run, sessionStats } = require('../hooks/dejen-band-import');
 
 const at = time => '2026-10-01T10:' + time + 'Z';
 const prompt = (time, content) => ({ type: 'user', timestamp: at(time), origin: { kind: 'human' }, message: { content } });
@@ -17,7 +17,7 @@ const parent = [prompt('00:00', 'Parent'), reply('00:05', 'a1'), reply('00:10', 
 const child = [...parent, prompt('01:00', 'Child'), reply('01:10', 'b1')];
 
 function fixture(t) {
-  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'ponytail-fork-'));
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'dejen-fork-'));
   const env = { CLAUDE_CONFIG_DIR: process.env.CLAUDE_CONFIG_DIR, XDG_CONFIG_HOME: process.env.XDG_CONFIG_HOME };
   const claude = process.env.CLAUDE_CONFIG_DIR = path.join(temp, 'claude');
   const config = process.env.XDG_CONFIG_HOME = path.join(temp, 'config');
@@ -25,7 +25,7 @@ function fixture(t) {
     for (const [k, v] of Object.entries(env)) if (v === undefined) delete process.env[k]; else process.env[k] = v;
     fs.rmSync(temp, { recursive: true, force: true });
   });
-  const dir = path.join(config, 'ponytail', 'band');
+  const dir = path.join(config, 'dejen', 'band');
   function write(id, records, project = 'shop') {
     const file = path.join(claude, 'projects', project, id + '.jsonl');
     fs.mkdirSync(path.dirname(file), { recursive: true });

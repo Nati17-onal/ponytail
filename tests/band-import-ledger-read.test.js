@@ -3,10 +3,10 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const test = require('node:test');
-const { CSV_HEADER, run } = require('../hooks/ponytail-band-import');
+const { CSV_HEADER, run } = require('../hooks/dejen-band-import');
 
 function fixture(t) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ponytail-ledger-read-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dejen-ledger-read-'));
   const before = { CLAUDE_CONFIG_DIR: process.env.CLAUDE_CONFIG_DIR, XDG_CONFIG_HOME: process.env.XDG_CONFIG_HOME };
   process.env.CLAUDE_CONFIG_DIR = path.join(dir, 'claude');
   process.env.XDG_CONFIG_HOME = path.join(dir, 'config');
@@ -22,7 +22,7 @@ function fixture(t) {
     { type: 'user', cwd: '/work/shop', timestamp: '2026-10-01T10:00:00Z', origin: { kind: 'human' }, message: { content: 'New session' } },
     { type: 'assistant', timestamp: '2026-10-01T10:00:10Z', message: { id: 'new', model: 'claude-opus-5-5', usage: { input_tokens: 100, output_tokens: 10 } } },
   ].map(record => JSON.stringify(record)).join('\n'));
-  const ledger = path.join(dir, 'config', 'ponytail', 'band', 'shop.csv');
+  const ledger = path.join(dir, 'config', 'dejen', 'band', 'shop.csv');
   fs.mkdirSync(path.dirname(ledger), { recursive: true });
   const original = `${CSV_HEADER}\naaaa1111-1,2026-09-01 09:00,shop,Previous session,1.00,1,1.0,100,10,,,,,,full,claude-opus-5-5\n`;
   fs.writeFileSync(ledger, original);

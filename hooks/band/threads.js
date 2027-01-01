@@ -2,7 +2,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
-const { startsTurn, human, fromSdk, projectOf, workerLogs, workerStats, workerReceipt, paidReplies, tokenCount, combinedMessages, collectToolWaits } = require('../ponytail-band-import');
+const { startsTurn, human, fromSdk, projectOf, workerLogs, workerStats, workerReceipt, paidReplies, tokenCount, combinedMessages, collectToolWaits } = require('../dejen-band-import');
 const { updateLedger, importUsageRef } = require('./ledger');
 
 function entries(dir) {

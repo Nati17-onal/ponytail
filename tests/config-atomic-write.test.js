@@ -3,10 +3,10 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { test } = require('node:test');
-const { getConfigPath, writeDefaultMode } = require('../hooks/ponytail-config');
+const { getConfigPath, writeDefaultMode } = require('../hooks/dejen-config');
 
 function fixture(t) {
-  const root = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'ponytail-config-write-')));
+  const root = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'dejen-config-write-')));
   const previous = process.env.XDG_CONFIG_HOME;
   process.env.XDG_CONFIG_HOME = root;
   t.after(() => {
@@ -92,7 +92,7 @@ test('updating a symlinked config preserves the link and private target permissi
     defaultMode: 'ultra', managedSetting: 42,
   });
   assert.equal(fs.statSync(target).mode & 0o777, 0o600);
-  assert.deepEqual(fs.readdirSync(root).sort(), ['managed-config.json', 'ponytail']);
+  assert.deepEqual(fs.readdirSync(root).sort(), ['dejen', 'managed-config.json']);
 });
 
 test('first save follows relative links to a missing configuration file', {
@@ -144,7 +144,7 @@ test('a hard link added while staging also prevents publication', (t) => {
     write(...args);
     fs.linkSync(file, alias);
   });
-  assert.throws(() => writeDefaultMode('ultra'), { code: 'PONYTAIL_CONFIG_HARDLINK' });
+  assert.throws(() => writeDefaultMode('ultra'), { code: 'DEJEN_CONFIG_HARDLINK' });
   assert.equal(fs.readFileSync(file, 'utf8'), original);
   assert.equal(fs.statSync(alias).nlink, 2);
   assert.deepEqual(fs.readdirSync(path.dirname(file)), ['config.json']);
@@ -186,8 +186,8 @@ test('a Windows config keeps its protected access rules on replacement', {
   const { execFileSync } = require('node:child_process');
   execFileSync('icacls.exe', [file, '/inheritance:d']);
   const descriptor = () => execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command',
-    "$s = [Security.AccessControl.AccessControlSections]'Owner,Group,Access'; [IO.File]::GetAccessControl($env:PONYTAIL_TEST_CONFIG, $s).GetSecurityDescriptorSddlForm($s)"], {
-    env: { ...process.env, PONYTAIL_TEST_CONFIG: file }, encoding: 'utf8',
+    "$s = [Security.AccessControl.AccessControlSections]'Owner,Group,Access'; [IO.File]::GetAccessControl($env:DEJEN_TEST_CONFIG, $s).GetSecurityDescriptorSddlForm($s)"], {
+    env: { ...process.env, DEJEN_TEST_CONFIG: file }, encoding: 'utf8',
   }).trim();
   const before = descriptor();
   assert.match(before, /D:P/);
@@ -240,7 +240,7 @@ test('invalid config contents survive a default-mode save', (t) => {
   const invalidUtf8 = Buffer.from('{"name":"café"}', 'latin1');
   for (const content of [Buffer.from('{invalid'), Buffer.from('null'), Buffer.from('[]'), invalidUtf8]) {
     fs.writeFileSync(file, content);
-    assert.throws(() => writeDefaultMode('full'), { code: 'PONYTAIL_CONFIG_INVALID' });
+    assert.throws(() => writeDefaultMode('full'), { code: 'DEJEN_CONFIG_INVALID' });
     assert.deepEqual(fs.readFileSync(file), content);
   }
 });

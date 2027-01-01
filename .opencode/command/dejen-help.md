@@ -1,0 +1,5 @@
+---
+description: Quick reference for dejen levels, skills, and commands
+---
+
+Show the dejen quick reference. One shot, change nothing: do not switch mode, write flag files, or persist anything. Levels: /dejen lite (build what's asked, name the lazier alternative in one line), /dejen (full, the default ladder: YAGNI then stdlib then native then one line then minimum), /dejen ultra (deletion before addition, challenges the requirement before building). Commands: /dejen-review (over-engineering review of the current changes), /dejen-audit (whole-repo over-engineering audit), /dejen-debt (harvest shortcut: comments into a tracked ledger), /dejen-gain (measured-impact scoreboard from the benchmark), /dejen-help (this card). Deactivate with 'stop dejen', 'normal mode', or /dejen off; resume anytime with /dejen. Default mode is full; change it with the DEJEN_DEFAULT_MODE environment variable (off|lite|full|ultra) or a config file at ~/.config/dejen/config.json (Windows: %APPDATA%\dejen\config.json) with {"defaultMode": "lite"}. Resolution order: env var, then config file, then full.

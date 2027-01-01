@@ -168,18 +168,33 @@ for (const [before, after] of [
   ['a || bash /p/ponytail-statusline.sh; b', 'a ; b'],
   ['bash -c "a;  b" ; bash /p/ponytail-statusline.sh', 'bash -c "a;  b"'],
   ['bash /p/ponytail-statusline.sh||a', 'a'],
-  ['bash /p/ponytail-statusline.sh|a', 'bash /p/ponytail-statusline.sh|a'],
+  // Another tool on the same pipe or joined with & stays (Graphify review).
+  ['bash /p/ponytail-statusline.sh|a', 'a'],
+  ['a | bash /p/ponytail-statusline.sh', 'a'],
+  ['a | bash /p/ponytail-statusline.sh | b; c', 'a | b; c'],
+  ['a 2>&1 | bash /p/ponytail-statusline.sh 2>&1', 'a 2>&1'],
+  ['a & bash /p/ponytail-statusline.sh', 'a'],
+  ['a & bash /p/ponytail-statusline.sh && b', 'a & b'],
+  ['bash /p/ponytail-statusline.sh & a', 'a'],
+  ['& "C:/p/ponytail-statusline.ps1"', undefined],
+  ["powershell -Command \"& 'C:/p/ponytail-statusline.ps1'\"", undefined],
+  // A command that only feeds ponytail its input goes with it, or its raw JSON would show.
+  ['input=$(cat); echo "$input" | bash /p/ponytail-statusline.sh; echo "$input" | a', 'input=$(cat); echo "$input" | a'],
+  ['echo "$input" | bash /p/ponytail-statusline.sh', undefined],
   ['bash /p/ponytail-statusline.sh;', undefined],
   // Separators inside quotes belong to the quoted text.
   ["a 'x; y' && bash \"/p/ponytail-statusline.sh\"", "a 'x; y'"],
   ["echo 'ponytail-statusline.sh; keep'", "echo 'ponytail-statusline.sh; keep'"],
   ['bash -c "bash /p/ponytail-statusline.sh; b"; c', 'bash -c "bash /p/ponytail-statusline.sh; b"; c'],
+  ['bash -c "a | bash /p/ponytail-statusline.sh"', 'bash -c "a | bash /p/ponytail-statusline.sh"'],
+  // Half of a $(...) must not be cut out.
+  ['x=$(a | bash /p/ponytail-statusline.sh ); b', 'x=$(a | bash /p/ponytail-statusline.sh ); b'],
 ]) {
   fs.writeFileSync(settingsPath, JSON.stringify({ statusLine: { type: 'command', command: before } }));
   result = runUninstall(env);
   assert.equal(result.status, 0, result.stderr);
   assert.equal(JSON.parse(fs.readFileSync(settingsPath, 'utf8')).statusLine?.command, after, before);
-  assert.equal(/could not remove/.test(result.stderr), /['"].*ponytail/.test(after), 'a quoted mention that stays must be reported');
+  assert.equal(/could not remove/.test(result.stderr), /ponytail/.test(after), 'a mention that stays must be reported');
 }
 
 // A write that dies halfway must leave settings.json and hooks.json as they were.
@@ -226,6 +241,30 @@ if (process.platform !== 'win32') {
     result = runUninstall(env);
     assert.equal(result.status, 0, result.stderr);
     assert.doesNotMatch(fs.readFileSync(real + '.link', 'utf8'), /ponytail/, 'hard-linked names must stay one file');
+
+    // A failed write to a hard-linked file puts the old contents back under every name.
+    fs.writeFileSync(real, original);
+    result = runUninstall({ ...env, NODE_OPTIONS: `--require "${diskFull}"` });
+    assert.match(result.stderr, /disk full/);
+    assert.equal(fs.readFileSync(real, 'utf8'), original);
+    assert.equal(fs.readFileSync(real + '.link', 'utf8'), original);
+    assert.equal(fs.statSync(real).nlink, 2);
+
+    // A writable file in a folder the user cannot write to (root can write anywhere).
+    fs.unlinkSync(real + '.link');
+    if (process.getuid() !== 0) {
+      const locked = path.join(temp, 'locked-' + path.basename(file));
+      fs.mkdirSync(locked);
+      const lockedFile = path.join(locked, path.basename(file));
+      fs.writeFileSync(lockedFile, original);
+      fs.unlinkSync(file);
+      fs.symlinkSync(lockedFile, file);
+      fs.chmodSync(locked, 0o555);
+      result = runUninstall(env);
+      fs.chmodSync(locked, 0o755);
+      assert.equal(result.status, 0, result.stderr);
+      assert.doesNotMatch(fs.readFileSync(lockedFile, 'utf8'), /ponytail/);
+    }
     fs.unlinkSync(file);
     fs.writeFileSync(file, '{}');
   }

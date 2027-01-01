@@ -290,14 +290,38 @@ function replaceFile(targetPath, text, existing, beforeRename = () => {}) {
   }
 }
 
-// For settings files of other tools: permissions and symlinks stay, and a failed write
-// leaves the old file whole unless it has several hard links (see below).
+// For settings files of other tools: a failed write leaves the old contents.
+// Permissions, symlinks and hard links stay.
 function writeSettingsFile(file, text) {
   const target = configWriteTarget(file);
   const existing = fs.existsSync(target) ? fs.statSync(target) : null;
-  // shortcut: a rename would split hard links, so those files are still written in place.
-  if (existing && existing.nlink > 1) fs.writeFileSync(target, text, 'utf8');
+  let replaceable = true;
+  try { fs.accessSync(path.dirname(target), fs.constants.W_OK); }
+  catch (_) { replaceable = false; }
+  // A rename would split hard links, and needs a folder the user can write to.
+  if (existing && (existing.nlink > 1 || !replaceable)) overwriteFile(target, text);
   else replaceFile(target, text, existing);
+}
+
+// Overwrites in place, with a copy of the old contents to put back when the write fails.
+function overwriteFile(target, text) {
+  const backupDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ponytail-backup-'));
+  const backup = path.join(backupDir, path.basename(target));
+  let restored = true;
+  try {
+    fs.copyFileSync(target, backup);
+    try { fs.writeFileSync(target, text, 'utf8'); }
+    catch (error) {
+      try { fs.copyFileSync(backup, target); }
+      catch (_) {
+        restored = false;
+        error.message += `. The old contents of ${target} are in ${backup}`;
+      }
+      throw error;
+    }
+  } finally {
+    if (restored) fs.rmSync(backupDir, { recursive: true, force: true });
+  }
 }
 
 module.exports = {

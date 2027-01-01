@@ -101,11 +101,17 @@ function finish() {
           let hidden = false;
           try { hidden = fs.readFileSync(flag, 'utf8').trim() === 'off'; } catch (e) {}
           const show = parts[2] === 'on' ? true : parts[2] === 'off' ? false : hidden;
-          if (show) {
-            try { fs.unlinkSync(flag); } catch (e) {}
-          } else {
-            fs.mkdirSync(path.dirname(flag), { recursive: true });
-            fs.writeFileSync(flag, 'off');
+          try {
+            if (show) {
+              fs.rmSync(flag, { force: true });
+            } else {
+              fs.mkdirSync(path.dirname(flag), { recursive: true });
+              fs.writeFileSync(flag, 'off');
+            }
+          } catch (error) {
+            writeHookOutput('UserPromptSubmit', readMode() || 'off', 'DEJEN BAND NOT CHANGED: could not update ' +
+              flag + ' (' + error.code + '). Tell the user in one short line.');
+            return;
           }
           writeHookOutput('UserPromptSubmit', readMode() || 'off', show
             ? 'DEJEN BAND ON: the band shows above the prompt again. The dejen level is unchanged. Confirm in one short line.'

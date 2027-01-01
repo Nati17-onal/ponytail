@@ -653,7 +653,7 @@ result = run('ponytail-mode-tracker.js', qoderDefaultEnv, JSON.stringify({ promp
 assert.equal(result.status, 0, result.stderr);
 assert.equal(fs.readFileSync(qoderState, 'utf8'), 'ultra');
 output = JSON.parse(result.stdout);
-assert.match(output.hookSpecificOutput.additionalContext, /^PONYTAIL DEFAULT SET — new sessions start in lite\./);
+assert.match(output.hookSpecificOutput.additionalContext, /^PONYTAIL DEFAULT SAVED as lite, but the PONYTAIL_DEFAULT_MODE environment variable overrides it — new sessions start in full\./);
 assert.match(output.hookSpecificOutput.additionalContext, /PONYTAIL MODE ACTIVE — level: ultra/);
 
 // "stop ponytail": deactivates and persists off so a later prompt does

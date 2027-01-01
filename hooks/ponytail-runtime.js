@@ -109,27 +109,16 @@ function writeHookOutput(event, mode, context = '') {
       event === 'SessionStart' && context ? { additionalContext: context } : {}));
     return;
   }
-  if (isCodex) {
+  if (isCodex || isQoder || isCodeBuddy) {
+    // Qoder and CodeBuddy take the same shape. UserPromptSubmit additionalContext is
+    // injected into the Agent's conversation. CodeBuddy would take raw stdout too, but
+    // also echoes it into the chat.
     // No systemMessage: Codex maps it to a yellow `warning:` entry (and de-greens the
     // completed-hook bullet), reading as an error every session (#605). The mode still
     // shows via the additionalContext "hook context:" line — active level when on,
     // "PONYTAIL MODE OFF" when off (that path passes context too).
     // ponytail: if openai/codex#16933 lands and hides additionalContext, restore a
     // non-warning mode signal here.
-    const output = {};
-    if (context) {
-      output.hookSpecificOutput = {
-        hookEventName: event,
-        additionalContext: context,
-      };
-    }
-    writeOut(JSON.stringify(output));
-    return;
-  }
-  if (isQoder || isCodeBuddy) {
-    // Qoder: hookSpecificOutput JSON, same shape as Codex minus systemMessage.
-    // UserPromptSubmit additionalContext is injected into the Agent's conversation.
-    // CodeBuddy would take raw stdout too, but also echoes it into the chat.
     const output = {};
     if (context) {
       output.hookSpecificOutput = {

@@ -176,7 +176,7 @@ test('beforeSubmitPrompt tracks /ponytail commands and delivers the new level ru
   // /ponytail default persists the default without touching the session level.
   const def = parse(run('ponytail-mode-tracker.js', c.env, JSON.stringify({ prompt: '/ponytail default ultra' })));
   assert.equal(def.continue, true);
-  assert.match(def.additional_context, /PONYTAIL DEFAULT SET — new sessions start in ultra/);
+  assert.match(def.additional_context, /PONYTAIL DEFAULT SAVED as ultra, but the PONYTAIL_DEFAULT_MODE environment variable overrides it — new sessions start in full/);
   assert.equal(JSON.parse(fs.readFileSync(path.join(c.home, '.config', 'ponytail', 'config.json'), 'utf8')).defaultMode, 'ultra');
   assert.equal(fs.readFileSync(c.flag, 'utf8'), 'lite');
 

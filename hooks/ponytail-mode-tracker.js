@@ -69,7 +69,10 @@ function finish() {
           if (dmode === 'off' || dmode === 'lite' || dmode === 'full' || dmode === 'ultra') {
             try {
               writeDefaultMode(dmode);
-              defaultNotice = 'PONYTAIL DEFAULT SET — new sessions start in ' + dmode + '.';
+              const effective = getDefaultMode();
+              defaultNotice = effective === dmode
+                ? 'PONYTAIL DEFAULT SET — new sessions start in ' + dmode + '.'
+                : 'PONYTAIL DEFAULT SAVED as ' + dmode + ', but the PONYTAIL_DEFAULT_MODE environment variable overrides it — new sessions start in ' + effective + '.';
             } catch (error) {
               if (error.code !== 'PONYTAIL_CONFIG_HARDLINK' && error.code !== 'PONYTAIL_CONFIG_INVALID') throw error;
               defaultNotice = 'PONYTAIL DEFAULT NOT SAVED. ' + error.message;

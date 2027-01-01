@@ -12,6 +12,8 @@ const path = require('path');
 const { getConfigPath, getClaudeDir, getQoderDir, writeSettingsFile } = require('../hooks/ponytail-config');
 const cursorHooks = require('./cursor-hooks');
 
+// A separator counts only outside quotes: the rest of the command must have balanced quotes.
+const SEPARATOR = /(&&|\|\||;)(?=(?:\\.|[^"'\\]|"(?:\\.|[^"\\])*"|'[^']*')*$)/;
 const STATUSLINE_SCRIPT = /(?:^|[\s"'\\/])ponytail-statusline\.(?:sh|ps1)(?=$|[\s"';]|&&|\|\|)/;
 
 function removeIfExists(filePath, label) {
@@ -67,9 +69,10 @@ try {
   // piping statuslines together is on their own.
   if (typeof cmd === 'string' && STATUSLINE_SCRIPT.test(cmd)) {
     // [command, separator, command, ...]: each ponytail command leaves with one separator.
-    const parts = cmd.split(/(&&|\|\||;)/);
+    const parts = cmd.split(SEPARATOR);
     for (let i = parts.length - 1; i >= 0; i -= 2) {
-      if (!STATUSLINE_SCRIPT.test(parts[i])) continue;
+      // A quoted script may run other commands too: leave it and warn below.
+      if (!STATUSLINE_SCRIPT.test(parts[i]) || /&&|\|\||;/.test(parts[i])) continue;
       // Keep a `;` before it, so the next command still runs whatever the previous one returned.
       const dropNext = i === 0 || (parts[i - 1] === ';' && i < parts.length - 1);
       parts.splice(dropNext ? i : i - 1, 2);
@@ -79,10 +82,13 @@ try {
       delete settings.statusLine;
       writeSettingsFile(settingsPath, JSON.stringify(settings, null, 2));
       console.log(`Removed ponytail statusLine entry from ${settingsPath}`);
-    } else {
+    } else if (others !== cmd.trim()) {
       settings.statusLine.command = others;
       writeSettingsFile(settingsPath, JSON.stringify(settings, null, 2));
       console.log(`Removed ponytail statusLine segment from ${settingsPath}`);
+    }
+    if (STATUSLINE_SCRIPT.test(others)) {
+      console.warn(`The statusLine command in ${settingsPath} still mentions ponytail inside quotes — could not remove it safely. Edit it manually.`);
     }
   }
 } catch (e) {

@@ -170,11 +170,16 @@ for (const [before, after] of [
   ['bash /p/ponytail-statusline.sh||a', 'a'],
   ['bash /p/ponytail-statusline.sh|a', 'bash /p/ponytail-statusline.sh|a'],
   ['bash /p/ponytail-statusline.sh;', undefined],
+  // Separators inside quotes belong to the quoted text.
+  ["a 'x; y' && bash \"/p/ponytail-statusline.sh\"", "a 'x; y'"],
+  ["echo 'ponytail-statusline.sh; keep'", "echo 'ponytail-statusline.sh; keep'"],
+  ['bash -c "bash /p/ponytail-statusline.sh; b"; c', 'bash -c "bash /p/ponytail-statusline.sh; b"; c'],
 ]) {
   fs.writeFileSync(settingsPath, JSON.stringify({ statusLine: { type: 'command', command: before } }));
   result = runUninstall(env);
   assert.equal(result.status, 0, result.stderr);
   assert.equal(JSON.parse(fs.readFileSync(settingsPath, 'utf8')).statusLine?.command, after, before);
+  assert.equal(/could not remove/.test(result.stderr), /['"].*ponytail/.test(after), 'a quoted mention that stays must be reported');
 }
 
 // A write that dies halfway must leave settings.json and hooks.json as they were.

@@ -46,6 +46,9 @@ fs.writeFileSync(opencodeFlagPath, 'off');
 const nudgeFlagPath = path.join(claudeDir, '.ponytail-statusline-nudged');
 fs.writeFileSync(nudgeFlagPath, '');
 
+const bandFlagPath = path.join(claudeDir, '.ponytail-band');
+fs.writeFileSync(bandFlagPath, 'off');
+
 const configDir = path.join(temp, 'config-home', 'ponytail');
 fs.mkdirSync(configDir, { recursive: true });
 const configPath = path.join(configDir, 'config.json');
@@ -93,6 +96,7 @@ assert.equal(fs.existsSync(qoderFlagPath), false, 'Qoder mode flag must be remov
 assert.equal(fs.existsSync(opencodeFlagPath), false, 'OpenCode mode flag must be removed');
 assert.equal(fs.existsSync(qoderCustomFlagPath), true, 'default Qoder uninstall must not touch a separate custom config');
 assert.equal(fs.existsSync(nudgeFlagPath), false, 'statusline nudge flag must be removed');
+assert.equal(fs.existsSync(bandFlagPath), false, 'band flag must be removed');
 assert.equal(fs.existsSync(configPath), false, 'config file must be removed');
 assert.equal(fs.existsSync(cursorFlagPath), false, 'Cursor mode flag must be removed');
 assert.equal(fs.existsSync(statuslineCopyPath), false, 'statusline script copy must be removed (#1032)');
@@ -152,6 +156,119 @@ assert.equal(
   'bash ~/caveman-statusline.sh',
   'a combined statusLine must keep the non-ponytail command',
 );
+
+// The commands that stay keep the separators the user wrote between them.
+for (const [before, after] of [
+  ['a; b; bash /p/ponytail-statusline.sh', 'a; b'],
+  ['a && b; bash /p/ponytail-statusline.sh', 'a && b'],
+  ['a || b && bash /p/ponytail-statusline.sh', 'a || b'],
+  ['a || bash /p/ponytail-statusline.sh', 'a'],
+  ['bash /p/ponytail-statusline.sh; a || b', 'a || b'],
+  ['a; bash /p/ponytail-statusline.sh && b', 'a; b'],
+  ['a || bash /p/ponytail-statusline.sh; b', 'a ; b'],
+  ['bash -c "a;  b" ; bash /p/ponytail-statusline.sh', 'bash -c "a;  b"'],
+  ['bash /p/ponytail-statusline.sh||a', 'a'],
+  // Another tool on the same pipe or joined with & stays (Graphify review).
+  ['bash /p/ponytail-statusline.sh|a', 'a'],
+  ['a | bash /p/ponytail-statusline.sh', 'a'],
+  ['a | bash /p/ponytail-statusline.sh | b; c', 'a | b; c'],
+  ['a 2>&1 | bash /p/ponytail-statusline.sh 2>&1', 'a 2>&1'],
+  ['a & bash /p/ponytail-statusline.sh', 'a'],
+  ['a & bash /p/ponytail-statusline.sh && b', 'a & b'],
+  ['bash /p/ponytail-statusline.sh & a', 'a'],
+  ['& "C:/p/ponytail-statusline.ps1"', undefined],
+  ["powershell -Command \"& 'C:/p/ponytail-statusline.ps1'\"", undefined],
+  // A command that only feeds ponytail its input goes with it, or its raw JSON would show.
+  ['input=$(cat); echo "$input" | bash /p/ponytail-statusline.sh; echo "$input" | a', 'input=$(cat); echo "$input" | a'],
+  ['echo "$input" | bash /p/ponytail-statusline.sh', undefined],
+  ['bash /p/ponytail-statusline.sh;', undefined],
+  // Separators inside quotes belong to the quoted text.
+  ["a 'x; y' && bash \"/p/ponytail-statusline.sh\"", "a 'x; y'"],
+  ["echo 'ponytail-statusline.sh; keep'", "echo 'ponytail-statusline.sh; keep'"],
+  ['bash -c "bash /p/ponytail-statusline.sh; b"; c', 'bash -c "bash /p/ponytail-statusline.sh; b"; c'],
+  ['bash -c "a | bash /p/ponytail-statusline.sh"', 'bash -c "a | bash /p/ponytail-statusline.sh"'],
+  // Half of a $(...) must not be cut out.
+  ['x=$(a | bash /p/ponytail-statusline.sh ); b', 'x=$(a | bash /p/ponytail-statusline.sh ); b'],
+]) {
+  fs.writeFileSync(settingsPath, JSON.stringify({ statusLine: { type: 'command', command: before } }));
+  result = runUninstall(env);
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(JSON.parse(fs.readFileSync(settingsPath, 'utf8')).statusLine?.command, after, before);
+  assert.equal(/could not remove/.test(result.stderr), /ponytail/.test(after), 'a mention that stays must be reported');
+}
+
+// A write that dies halfway must leave settings.json and hooks.json as they were.
+const diskFull = path.join(temp, 'disk-full.js');
+fs.writeFileSync(diskFull, `const fs = require('fs');
+const write = fs.writeFileSync;
+fs.writeFileSync = (file, text, options) => {
+  write(file, text.slice(0, 7), options);
+  throw Object.assign(new Error('disk full'), { code: 'ENOSPC' });
+};
+`);
+const combinedSettings = JSON.stringify({ model: 'opus', statusLine: { type: 'command', command: 'a; bash /p/ponytail-statusline.sh' } });
+const combinedHooks = JSON.stringify({ hooks: { stop: [{ command: './mine.sh' }, { command: 'node "/p/hooks/ponytail-activate.js"' }] } });
+for (const [file, original] of [[settingsPath, combinedSettings], [cursorHooksPath, combinedHooks]]) {
+  const clean = fs.readFileSync(file);
+  const names = fs.readdirSync(path.dirname(file));
+  fs.writeFileSync(file, original);
+  result = spawnSync(process.execPath, ['--require', diskFull, path.join(root, 'scripts', 'uninstall.js')],
+    { env: { ...process.env, ...env }, encoding: 'utf8' });
+  assert.match(result.stderr, /disk full/);
+  assert.equal(fs.readFileSync(file, 'utf8'), original, `${file} must survive a failed write`);
+  assert.deepEqual(fs.readdirSync(path.dirname(file)), names, 'no temporary files may stay behind');
+  fs.writeFileSync(file, clean);
+}
+
+// Replacing the files keeps their permissions, symlinks (dotfile repos) and hard links.
+if (process.platform !== 'win32') {
+  for (const [file, original] of [[settingsPath, combinedSettings], [cursorHooksPath, combinedHooks]]) {
+    const real = path.join(temp, 'dotfiles-' + path.basename(file));
+    fs.writeFileSync(real, original);
+    fs.chmodSync(real, 0o640);
+    fs.unlinkSync(file);
+    fs.symlinkSync(real, file);
+    const inode = fs.statSync(real).ino;
+    result = runUninstall(env);
+    assert.equal(result.status, 0, result.stderr);
+    assert.ok(fs.lstatSync(file).isSymbolicLink(), 'the symlink must stay');
+    assert.doesNotMatch(fs.readFileSync(real, 'utf8'), /ponytail/);
+    assert.equal(fs.statSync(real).mode & 0o777, 0o640);
+    assert.notEqual(fs.statSync(real).ino, inode, 'the file must be replaced, not overwritten');
+
+    fs.writeFileSync(real, original);
+    fs.linkSync(real, real + '.link');
+    result = runUninstall(env);
+    assert.equal(result.status, 0, result.stderr);
+    assert.doesNotMatch(fs.readFileSync(real + '.link', 'utf8'), /ponytail/, 'hard-linked names must stay one file');
+
+    // A failed write to a hard-linked file puts the old contents back under every name.
+    fs.writeFileSync(real, original);
+    result = runUninstall({ ...env, NODE_OPTIONS: `--require "${diskFull}"` });
+    assert.match(result.stderr, /disk full/);
+    assert.equal(fs.readFileSync(real, 'utf8'), original);
+    assert.equal(fs.readFileSync(real + '.link', 'utf8'), original);
+    assert.equal(fs.statSync(real).nlink, 2);
+
+    // A writable file in a folder the user cannot write to (root can write anywhere).
+    fs.unlinkSync(real + '.link');
+    if (process.getuid() !== 0) {
+      const locked = path.join(temp, 'locked-' + path.basename(file));
+      fs.mkdirSync(locked);
+      const lockedFile = path.join(locked, path.basename(file));
+      fs.writeFileSync(lockedFile, original);
+      fs.unlinkSync(file);
+      fs.symlinkSync(lockedFile, file);
+      fs.chmodSync(locked, 0o555);
+      result = runUninstall(env);
+      fs.chmodSync(locked, 0o755);
+      assert.equal(result.status, 0, result.stderr);
+      assert.doesNotMatch(fs.readFileSync(lockedFile, 'utf8'), /ponytail/);
+    }
+    fs.unlinkSync(file);
+    fs.writeFileSync(file, '{}');
+  }
+}
 
 result = runUninstall({ ...env, QODER_CONFIG_DIR: qoderCustomDir });
 assert.equal(result.status, 0, result.stderr);

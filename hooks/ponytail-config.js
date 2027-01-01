@@ -266,15 +266,20 @@ function writeDefaultMode(mode) {
     throw error;
   }
   config.defaultMode = normalized;
+  // Another process may add a link while the replacement is being prepared.
+  replaceFile(targetPath, JSON.stringify(config, null, 2), existing, () => replaceableConfigStat(targetPath));
+  return normalized;
+}
+
+function replaceFile(targetPath, text, existing, beforeRename = () => {}) {
   if (existing) fs.accessSync(targetPath, fs.constants.W_OK);
   // Write beside the target so a partial write or failed rename cannot truncate it.
   const temporaryDir = fs.mkdtempSync(path.join(path.dirname(targetPath), '.ponytail-config-'));
   const temporaryFile = path.join(temporaryDir, 'config.json');
   try {
     if (existing) stageExistingConfig(targetPath, temporaryFile, existing);
-    fs.writeFileSync(temporaryFile, JSON.stringify(config, null, 2), { encoding: 'utf8', flag: existing ? 'w' : 'wx' });
-    // Another process may have added a link while the replacement was being prepared.
-    replaceableConfigStat(targetPath);
+    fs.writeFileSync(temporaryFile, text, { encoding: 'utf8', flag: existing ? 'w' : 'wx' });
+    beforeRename();
     fs.renameSync(temporaryFile, targetPath);
   } catch (error) {
     try { fs.unlinkSync(temporaryFile); } catch (_) { /* Preserve the save error. */ }
@@ -283,7 +288,40 @@ function writeDefaultMode(mode) {
     // A failed cleanup after rename must not turn a committed save into a reported failure.
     try { fs.rmdirSync(temporaryDir); } catch (_) { /* An empty stage may remain. */ }
   }
-  return normalized;
+}
+
+// For settings files of other tools: a failed write leaves the old contents.
+// Permissions, symlinks and hard links stay.
+function writeSettingsFile(file, text) {
+  const target = configWriteTarget(file);
+  const existing = fs.existsSync(target) ? fs.statSync(target) : null;
+  let replaceable = true;
+  try { fs.accessSync(path.dirname(target), fs.constants.W_OK); }
+  catch (_) { replaceable = false; }
+  // A rename would split hard links, and needs a folder the user can write to.
+  if (existing && (existing.nlink > 1 || !replaceable)) overwriteFile(target, text);
+  else replaceFile(target, text, existing);
+}
+
+// Overwrites in place, with a copy of the old contents to put back when the write fails.
+function overwriteFile(target, text) {
+  const backupDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ponytail-backup-'));
+  const backup = path.join(backupDir, path.basename(target));
+  let restored = true;
+  try {
+    fs.copyFileSync(target, backup);
+    try { fs.writeFileSync(target, text, 'utf8'); }
+    catch (error) {
+      try { fs.copyFileSync(backup, target); }
+      catch (_) {
+        restored = false;
+        error.message += `. The old contents of ${target} are in ${backup}`;
+      }
+      throw error;
+    }
+  } finally {
+    if (restored) fs.rmSync(backupDir, { recursive: true, force: true });
+  }
 }
 
 module.exports = {
@@ -305,4 +343,5 @@ module.exports = {
   writeModeFlag,
   isDeactivationCommand,
   writeDefaultMode,
+  writeSettingsFile,
 };

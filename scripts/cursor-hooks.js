@@ -11,7 +11,7 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { isShellSafe } = require('../hooks/ponytail-config');
+const { isShellSafe, writeSettingsFile } = require('../hooks/ponytail-config');
 
 const ROOT = path.join(__dirname, '..');
 const TEMPLATE = path.join(ROOT, 'hooks', 'cursor-hooks.json');
@@ -53,7 +53,7 @@ function readConfig(file) {
 
 function writeConfig(file, config) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(file, JSON.stringify(config, null, 2) + '\n', 'utf8');
+  writeSettingsFile(file, JSON.stringify(config, null, 2) + '\n');
 }
 
 // The template's PONYTAIL_DIR placeholder becomes this checkout's absolute

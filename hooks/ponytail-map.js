@@ -13,7 +13,8 @@ const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
 
-const BUDGET = Number(process.env.PONYTAIL_MAP_CHARS || 2000);
+const chars = Number(process.env.PONYTAIL_MAP_CHARS || 2000);
+const BUDGET = Number.isNaN(chars) ? 2000 : chars; // 0 turns the map off
 const MAX_FILES = 4000;
 const SRC = /\.(py|js|jsx|mjs|cjs|ts|tsx|go|rs|rb|java|kt|php|swift|cs)$/;
 const SKIP_DIR = /(^|\/)(node_modules|\.git|dist|build|out|vendor|venv|\.venv|__pycache__|coverage|\.next|target|migrations|versions|fixtures|tests?|__tests__|spec)(\/|$)/;
@@ -29,10 +30,21 @@ const PATTERNS = {
   go: [/^func\s+(?:\([^)]*\)\s*)?([A-Z]\w*)/gm, /^type\s+([A-Z]\w*)/gm],
   rs: [/^pub\s+(?:async\s+)?(?:fn|struct|enum|trait|type)\s+(\w+)/gm],
   rb: [/^\s*(?:def|class|module)\s+([A-Za-z][\w.]*)/gm],
-  jvm: [/^\s*(?:public\s+)?(?:static\s+)?(?:final\s+)?(?:class|interface|enum|record)\s+(\w+)/gm],
+  // Types at any depth, functions only unindented (members are indented). Private ones are left out.
+  java: [/^[ \t]*(?:@[\w.]+(?:\([^)\n]*\))?[ \t]+)*(?:(?:public|protected|static|abstract|final|sealed|non-sealed|strictfp)[ \t]+)*(?:class|@?interface|enum|record)[ \t]+(\w+)/gm],
+  cs: [/^[ \t]*(?:\[[^\]\n]*\][ \t]*)*(?:(?:public|internal|protected|static|sealed|abstract|partial|readonly|ref|unsafe|new)[ \t]+)*(?:record[ \t]+(?:class|struct)|class|interface|enum|record|struct)[ \t]+(\w+)/gm],
+  kt: [/^[ \t]*(?:@[\w.]+(?:\([^)\n]*\))?[ \t]+)*(?:(?:public|internal|protected|open|abstract|final|sealed|data|enum|annotation|inline|value|inner|expect|actual|external|fun)[ \t]+)*(?:class|interface|object)[ \t]+(\w+)/gm,
+       // The name is the last word before `(`, after any type parameters and receiver.
+       /^(?:@[\w.]+(?:\([^)\n]*\))?[ \t]+)*(?:(?:public|internal|inline|suspend|operator|infix|tailrec|expect|actual|external)[ \t]+)*fun[ \t]+(?:[^(={\n]*[.> \t])?(\w+)[ \t]*\(/gm],
+  // `class func` and `class var` are Swift type members, not classes.
+  swift: [/^[ \t]*(?:@\w+(?:\([^)\n]*\))?[ \t]+)*(?:(?:public|open|internal|package|final|indirect|distributed|nonisolated)[ \t]+)*(?:class|struct|enum|protocol|actor)[ \t]+(?!(?:func|var|let|subscript|override|final)\b)(\w+)/gm,
+          /^(?:@\w+(?:\([^)\n]*\))?[ \t]+)*(?:(?:public|internal|package|nonisolated)[ \t]+)*func[ \t]+(\w+)[ \t]*[<(]/gm],
+  // PHP functions may be indented: helpers sit inside `if (! function_exists(...))`.
+  php: [/^[ \t]*(?:(?:abstract|final|readonly)[ \t]+)*(?:class|interface|trait|enum)[ \t]+(\w+)/gm,
+        /^[ \t]*function[ \t]+&?[ \t]*(\w+)[ \t]*\(/gm],
 };
 const LANG = { py: 'py', js: 'js', jsx: 'js', mjs: 'js', cjs: 'js', ts: 'js', tsx: 'js', go: 'go', rs: 'rs',
-               rb: 'rb', java: 'jvm', kt: 'jvm', swift: 'jvm', cs: 'jvm', php: 'jvm' };
+               rb: 'rb', java: 'java', kt: 'kt', swift: 'swift', cs: 'cs', php: 'php' };
 
 function listFiles(root) {
   try {
